@@ -2543,3 +2543,22 @@ catálogo. Una cámara de placas que el catálogo anunciaba con IR de 590 ft tie
 m según su ficha. Cuatro modelos que seguían en el catálogo están descontinuados.
 Y el lector de placas de Hanwha no lista a Costa Rica entre sus países.
 
+## Proveedor nuevo en la pestaña `Proveedores` (`agregar_proveedor.ps1`), 2026-11-24
+
+Caso real: la cotización de Interconnect (9 líneas Cisco Meraki, costo de una
+cotización real) se cargó con `cargar_portales.ps1` en las filas 12429-12437, y
+el proveedor, que no estaba ni en el catálogo ni en la base de proveedores, se
+agregó en la fila 74 de `TablaProveedores`. Ese día el script todavía estaba en
+la carpeta temporal de la sesión; después se pasó al skill y se probó desde ahí
+sobre una copia del catálogo ya cargado.
+
+| Prueba | Resultado |
+|---|---|
+| Real, sin `-Guardar` y después con `-Guardar` | Fila 74, `Productos en el catálogo` = 9 (la fórmula de la tabla), OneDrive en estado 2 |
+| Un proveedor que ya existe (Interconnect) | Se niega, no agrega nada |
+| Una llave mal escrita en el JSON (`Telfono`) | Se niega y la nombra |
+| `Importado` que no es SI, NO ni SIN DATO | Se niega |
+| Proveedor sin productos en el catálogo, sin `-Guardar` | Fila 75, cuenta 0 y avisa; la fecha del archivo no cambia |
+| El mismo, con `-Guardar`, y otra vez | Guarda; la segunda corrida se niega porque ya existe |
+| `verificar-catalogo.py` antes y después | Igual (las 5 observaciones de siempre) |
+

@@ -404,7 +404,19 @@ proveedores; los de EPA, Security Doctors y Salvavidas salieron de su
 web o de sus cotizaciones. **Las notas de la base no se copian**: una
 traía el usuario y la contraseña de un portal. Si un contacto cambia, se
 actualiza acá. Al cargar un proveedor nuevo, agregale su fila acá
-también.
+también, con
+[`scripts/agregar_proveedor.ps1`](scripts/agregar_proveedor.ps1)` -Ruta
+<catálogo> -Datos <proveedor.json> [-Guardar]` (primero sin `-Guardar`).
+El JSON trae las 12 columnas de texto (el encabezado del script dice las
+llaves); `Productos en el catálogo` es fórmula y la pone la tabla. Se
+niega si el proveedor ya existe, y tiene las mismas protecciones que
+`cargar_portales.ps1` (OneDrive sincronizado, respaldo, Autoguardado
+apagado, espera la subida). Cargar primero los productos: así la fórmula
+ya cuenta los suyos y un nombre mal escrito se nota (da 0). El JSON lleva
+contactos: va en una carpeta de trabajo, nunca en el repo. Si el
+proveedor no está en la base de proveedores, `Nombre en la base` dice
+`No esta en la base de proveedores` y el contacto sale de su cotización.
+Primer uso: Interconnect, 2026-11-24.
 
 ⚠️ **La base de proveedores es de SOLO LECTURA** (decisión de Fabián,
 2026-10-06). Es `COMERCIAL 2024 > PREVENTA 2026 > Base datos de
