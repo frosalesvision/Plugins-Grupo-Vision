@@ -39,8 +39,8 @@ PLUGINS = {
     # origen en el repo, carpeta compartida en OneDrive, nombre del catalogo que ve el equipo
     "preventa": {"origen": "preventa/plugin-preventa", "carpeta": "Plugin_preventas_IA_automation",
                  "catalogo": "preventa-automation"},
-    # Pendiente: carpeta de OneDrive solo para contabilidad (con acceso solo para ese equipo).
-    "contabilidad": {"origen": "contabilidad/plugin-contabilidad", "carpeta": None,
+    # Carpeta creada el 2026-11-30 junto a la de preventa (hereda los permisos de "Automatizaciones IA").
+    "contabilidad": {"origen": "contabilidad/plugin-contabilidad", "carpeta": "Plugin_contabilidad_IA_automation",
                      "catalogo": "contabilidad-grupo-vision"},
 }
 

@@ -41,8 +41,8 @@ Hay dos formas de instalar:
   OneDrive con su propio catálogo de un solo plugin, que arma
   `scripts/publicar-plugin-onedrive.py`. Preventa: carpeta
   `Plugin_preventas_IA_automation`, `/plugin install preventa@preventa-automation`
-  (no cambió con la reorganización del repo). Contabilidad: carpeta pendiente
-  de crear.
+  (no cambió con la reorganización del repo). Contabilidad: carpeta
+  `Plugin_contabilidad_IA_automation`, `/plugin install contabilidad@contabilidad-grupo-vision`.
 - **Con GitHub (quien mantiene los plugins):**
   ```
   /plugin marketplace add frosalesvision/Plugins-Grupo-Vision
@@ -54,8 +54,7 @@ Hay dos formas de instalar:
 
 1. Commit (solo Fabián commitea y hace push; ver abajo).
 2. Desde la raíz: `python scripts/publicar-plugin-onedrive.py preventa`
-   (compara) y luego con `--copiar`. Igual con `contabilidad` cuando tenga su
-   carpeta.
+   (compara) y luego con `--copiar`. Igual con `contabilidad`.
 
 ## Reglas del repo
 

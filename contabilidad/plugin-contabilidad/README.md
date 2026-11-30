@@ -120,10 +120,15 @@ inválido, Excel y JSON.
 - **Con GitHub** (quien mantiene los plugins):
   `/plugin marketplace add frosalesvision/Plugins-Grupo-Vision` y
   `/plugin install contabilidad@plugins-grupo-vision`.
-- **Sin GitHub (el equipo de contabilidad): pendiente.** Falta crear una carpeta
-  de OneDrive solo para contabilidad, compartida solo con ese equipo, y ponerla
-  en `PLUGINS` de `scripts/publicar-plugin-onedrive.py` (el script ya publica
-  cada plugin en su carpeta con su propio catálogo). Después: `python
-  scripts/publicar-plugin-onedrive.py contabilidad --copiar` desde la raíz del
-  repo, y cada persona `/plugin marketplace add "<ruta de esa carpeta>"` +
-  `/plugin install contabilidad@contabilidad-grupo-vision`.
+- **Sin GitHub (el equipo de contabilidad):** el plugin está copiado en la
+  carpeta compartida de OneDrive `Automatizaciones IA` →
+  `Plugin_contabilidad_IA_automation` (junto a la de preventa). Con esa carpeta
+  sincronizada, copiar su ruta completa desde la barra de direcciones del
+  Explorador (es distinta para cada persona) y en Claude Code:
+  ```
+  /plugin marketplace add "<ruta de la carpeta>"
+  /plugin install contabilidad@contabilidad-grupo-vision
+  ```
+  Necesita Python 3.12 con `openpyxl` (`python -m pip install --user openpyxl`).
+  Para actualizarla después de un commit: `python scripts/publicar-plugin-onedrive.py
+  contabilidad --copiar` desde la raíz del repo.
