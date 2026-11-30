@@ -145,6 +145,7 @@ def puntuar(req, verifs, cat, hoy, excluidas):
             continue
         L = lineas[v["linea"]]
         etq = {r["n"]: r.get("etiqueta") or r["texto"][:40] for r in L["requisitos"]}
+        txt = {r["n"]: r["texto"] for r in L["requisitos"]}
         its = v["items"]
         c = [i for i in its if i["estado"] == "C"]
         n = [i for i in its if i["estado"] == "N"]
@@ -159,6 +160,11 @@ def puntuar(req, verifs, cat, hoy, excluidas):
             "falta": [f"{etq[i['n']]} → {sin_piden(i.get('dato', ''))}" for i in n],
             "no_cumple": [{"pide": etq[i["n"]], "tiene": i.get("dato", "")} for i in n],
             "sin": [etq[i["n"]] for i in q],
+            # Requisito por requisito, para el PDF sencillo (pdf_sencillo.py borrador).
+            "items": [{"n": i["n"], "etiqueta": etq[i["n"]], "pide": txt[i["n"]],
+                       "tiene": sin_piden(i.get("dato", "")), "estado": i["estado"]} for i in its],
+            # Lo marca main(): "principal" (primera tabla) u "otras" (segunda), y su puesto en la línea.
+            "elegido": None, "puesto": None,
             "fila": fila["fila"] if fila else None,
             "codigo": fila["codigo"] if fila else v.get("codigo"),
             "producto": fila["nombre"] if fila else None,
@@ -272,8 +278,9 @@ def main():
             if not cands:
                 filas.append(f"| {L['id']} {celda(L['nombre'])} | — | No hay candidato verificado | — | — | — | — | — | — |")
                 continue
-            for x in elegido(cands, L["id"] + sufijo, top):
+            for puesto, x in enumerate(elegido(cands, L["id"] + sufijo, top)):
                 usados.add(id(x))
+                x["elegido"], x["puesto"] = ("otras" if sufijo else "principal"), puesto
                 filas.append(fila_md(x))
         partes.append("\n".join(filas))
 

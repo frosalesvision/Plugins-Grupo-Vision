@@ -1,14 +1,16 @@
 ---
 name: comparar-especificaciones
-description: Compara los productos del catálogo de Grupo Visión contra las especificaciones de un pliego, cartel, estudio de mercado o lista de equipos, línea por línea, y entrega una tabla con el porcentaje de match de cada modelo, qué cumple, qué le falta y qué no se pudo comprobar, con código, producto, precio de compra y proveedor, verificando contra la ficha oficial del fabricante (en internet si el catálogo no trae el dato). Tres modos - los más cercanos de cualquier marca, una sola marca, o una marca más los más cercanos de las demás. Usar cuando piden ver qué productos hacen match con lo que piden, el porcentaje de cumplimiento, qué tan cerca está una marca (ej. Hanwha) de las especificaciones, o lo más parecido que tenemos, incluso con un PDF escaneado.
+description: Compara los productos del catálogo de Grupo Visión contra las especificaciones de un pliego, cartel, estudio de mercado o lista de equipos, línea por línea, y entrega una tabla con el porcentaje de match de cada modelo, qué cumple, qué le falta y qué no se pudo comprobar, con código, producto, precio de compra y proveedor, verificando contra la ficha oficial del fabricante (en internet si el catálogo no trae el dato), y al final un PDF sencillo con la respuesta en grande y SÍ / NO en colores para preventa. Tres modos - los más cercanos de cualquier marca, una sola marca, o una marca más los más cercanos de las demás. Usar cuando piden ver qué productos hacen match con lo que piden, el porcentaje de cumplimiento, qué tan cerca está una marca (ej. Hanwha) de las especificaciones, de qué marca parece copiado un pliego, o lo más parecido que tenemos, incluso con un PDF escaneado.
 ---
 
 # Comparar especificaciones con el catálogo
 
 Toma un documento con especificaciones por línea y dice, por cada línea, qué
 modelos del catálogo se acercan más y **en qué porcentaje**, con lo que cumplen,
-lo que les falta y lo que no se pudo comprobar. La vista previa va **en el chat**;
-un PDF o un Excel, solo si lo piden.
+lo que les falta y lo que no se pudo comprobar. La vista previa va **en el chat**,
+y al final se entrega siempre el **PDF sencillo** (Paso 7): la respuesta en grande
+y SÍ / NO en colores, para que lo entienda cualquiera de preventa sin leer el
+análisis. Un Excel, solo si lo piden.
 
 **Es análisis, no cotización.** No se crea nada en `CLIENTES` ni en los Excels
 de control (R30). Si después piden cotizar, sigue
@@ -166,7 +168,9 @@ python -I scripts/puntaje_match.py "<requisitos.json>" "<carpeta con verif_*.jso
   otras (por ejemplo, el que tiene limpiaparabrisas cuando empatan).
 - Se niega si a una verificación le falta un requisito, los trae en otro orden o
   usa otro estado que no sea C, N o ?. Lo de una marca excluida no entra.
-- Deja `tablas.md` y `resultado.json` (todo, para un PDF después).
+- Deja `tablas.md` y `resultado.json`: todo, con cada requisito de cada modelo
+  (`items`) y cuál quedó elegido en cada tabla (`elegido`, `puesto`), para el
+  PDF sencillo del Paso 7.
 
 ## Paso 6 — Mostrar la vista previa en el chat
 
@@ -193,10 +197,123 @@ Antes de las tablas, el resumen del Paso 2 y cómo leer el porcentaje. Después:
 Ninguna fila se presenta como "cumple" si no tiene 100 % verificado; aun así,
 "calza con la ficha" no reemplaza la confirmación del fabricante.
 
-## Paso 7 — Lo que sigue (solo si lo piden)
+## Paso 7 — Entregar el PDF sencillo (siempre)
 
-- **PDF o Excel:** desde `resultado.json`. Un modelo por renglón, con su línea
-  repetida (R30). Preguntá dónde guardarlo; nunca en `CLIENTES` sin que lo pidan.
+Al final, sin que lo pidan. Es lo que se le pasa a preventa: la respuesta en un
+recuadro grande, una tabla por línea con **lo que pide el pliego, lo que tiene el
+modelo y ¿calza?** (SÍ en verde, NO en rojo, NO SE SABE en gris), por qué no calzan
+los otros, lo que hay que tener en cuenta y las palabras técnicas explicadas.
+Nació el 2026-11-24 con el pliego de un grabador de 96 TB: Fabián pidió que el
+skill saliera siempre con ese formato, así de sencillo.
+
+1. **Borrador** desde lo calculado en el Paso 5:
+
+   ```
+   python -I scripts/pdf_sencillo.py borrador "<carpeta>/resultado.json" "<carpeta>/contenido.json"
+   ```
+
+   Arma una sección por línea con el elegido (requisito por requisito) y una
+   tabla con hasta 2 de los otros candidatos. Los textos que hay que escribir
+   quedan marcados `PENDIENTE`. Si no hay `resultado.json` (por ejemplo, el modelo
+   que calza no está en el catálogo, como el Avigilon de ese día), escribí
+   `contenido.json` a mano con el formato de abajo.
+2. **Reescribilo en palabras simples** (reglas abajo) y sacá de cada comparación
+   las filas que no separan a nadie.
+3. **Armá el PDF:**
+
+   ```
+   python -I scripts/pdf_sencillo.py pdf "<carpeta>/contenido.json" "<salida.pdf>"
+   ```
+
+   Se niega si queda un `PENDIENTE`, un estado que no es `C`, `N` o `?`, o una
+   fila de comparación con más o menos celdas que columnas.
+4. **Miralo antes de entregarlo:** `python -I scripts/paginas_a_imagen.py
+   "<salida.pdf>" "<carpeta>"` y leé las imágenes con Read.
+5. **Dónde va:** al lado del documento original, con un nombre que diga la
+   respuesta ("NVR 96TB <cliente> - es Avigilon.pdf"). Si el documento está en
+   `CLIENTES`, preguntá antes (R30). Entregalo a la vista.
+
+**Cómo se escribe** (lo que hizo que se entendiera):
+
+- **Todo lo que pide el pliego, en su orden, una fila por cosa.** También lo
+  que está en la descripción de la línea (arriba, en la tabla de códigos) y en
+  la última página (rieles, conectores incluidos, garantía). Lo que va junto en
+  una frase del pliego pero se cumple por separado ("doble fuente, redundante,
+  en caliente" y "eficiencia Titanium") va en filas aparte. Lo que no es del
+  equipo (instalación, cantidad, compatibilidad con lo que ya tiene el cliente,
+  qué entregar con la oferta) va en "Para tener en cuenta". **Antes de armar el
+  PDF, recorré el pliego renglón por renglón y tachá cada cosa contra la tabla.**
+  El 2026-11-24 la primera versión tenía 15 filas y se le escaparon 8 cosas
+  (Windows, los 4 USB, los conectores SFP incluidos, "en caliente", "sin bajar
+  la grabación", los rieles, la instalación y la cantidad); Fabián preguntó si
+  se omitía algo y quedó en 23 filas más 6 puntos para tener en cuenta.
+- **La respuesta arriba**, en el recuadro, en pocas palabras ("RESPUESTA: ES
+  AVIGILON", "HANWHA CALZA EN 9 DE 15 LÍNEAS"); debajo, el modelo con su código y
+  lo que no es.
+- **Frases cortas, una idea por renglón.** Cada sigla que quede (TB, RAID, SFP+,
+  Mbps) va explicada en el glosario, en una frase.
+- **Con el número:** "2 procesadores" / "tiene 1". El estado pone la palabra y el
+  color; `nota` agrega el resto: `"tiene 1"` sale "NO: tiene 1" y `", cumple"`
+  sale "SÍ, cumple".
+- **Comparación, solo lo que separa:** en el caso real, 5 filas de 15. Si un
+  competidor cumple algo, va SÍ: no se esconde.
+- **Para tener en cuenta:** de 3 a 6 puntos; cada uno empieza con la idea en
+  negrita y dice qué hacer. Lo supuesto se dice como suposición ("Parece que...
+  hay que confirmarlo").
+- **Tono neutro**, porque el PDF se comparte. Las mismas reglas que en el chat:
+  nada de "cumple" sin ficha (R30).
+- **Es interno:** `datos` lleva el precio de compra. Si lo piden para el cliente,
+  sacá `datos` y el precio de los textos.
+- **Fuentes al pie:** el documento, las fichas con su fecha, el catálogo y la
+  fecha del día.
+
+Formato de `contenido.json` (los textos aceptan `<b>` e `<i>`):
+
+```json
+{
+  "titulo": "¿De qué marca es el grabador que pide el pliego?",
+  "subtitulo": "Pliego: Grabador NVR 96 TB",
+  "respuesta": {"titular": "RESPUESTA: ES AVIGILON",
+                "lineas": ["Modelo: <b>Avigilon NVR5 Premium 96 TB</b> (código NVR5-PRM-96TB-S19)",
+                           "No es Hanwha. No es Axis."]},
+  "lineas": [
+    {"titulo": "¿Cómo lo sabemos?", "nombre_corto": "Grabador 96 TB",
+     "modelo": "Avigilon NVR5 Premium 96 TB",
+     "columna_tiene": "Qué dice la ficha de Avigilon",
+     "intro": "El pliego está copiado casi palabra por palabra de la ficha de Avigilon.",
+     "datos": "Código: ... · Proveedor: ... · Precio de compra: ...",
+     "filas": [{"pide": "2 procesadores Intel Xeon", "tiene": "2 procesadores Intel Xeon", "estado": "C"},
+               {"pide": "Trabaja de 10 a 45 °C", "tiene": "De 5 a 45 °C", "estado": "C", "nota": ", cumple"}],
+     "comparacion": {"titulo": "¿Por qué NO es Hanwha ni Axis?",
+                     "intro": "Los dos fallan en lo más importante:",
+                     "columnas": ["Hanwha 96 TB", "Axis S1296 96 TB"],
+                     "filas": [{"punto": "Procesadores", "pide": "2",
+                                "celdas": [{"estado": "N", "texto": "tiene 1"},
+                                           {"estado": "N", "texto": "tiene 1"}]}],
+                     "nota": "<b>Ojo con los 96 TB:</b> ..."}}
+  ],
+  "tener_en_cuenta": ["<b>Avigilon no está en el catálogo.</b> Hay que pedirle precio al distribuidor."],
+  "glosario": [["TB", "Espacio para guardar video."]],
+  "fuentes": "Fuentes: ... Preparado el 2026-11-24."
+}
+```
+
+- `resultado` (opcional, por línea): si no va, se calcula ("Resultado: calzan 12
+  de 15 puntos (80 %), 2 no calzan y 1 no se pudo comprobar.").
+- `comparacion` puede ser **una lista de tablas**: por ejemplo, los otros
+  candidatos y además el modelo nuevo del mismo fabricante.
+- Con más de una línea, al principio sale solo un **resumen por línea** (el
+  elegido y cuánto calza, en verde, amarillo o rojo); `"resumen": false` lo saca.
+- `datos`, `intro`, `columna_tiene`, `comparacion`, `tener_en_cuenta`,
+  `glosario` y `fuentes` son opcionales.
+
+Necesita `reportlab`; si falta, el script lo dice: `python -m pip install
+reportlab`.
+
+## Paso 8 — Lo que sigue (solo si lo piden)
+
+- **Excel:** desde `resultado.json`. Un modelo por renglón, con su línea repetida
+  (R30). Preguntá dónde guardarlo; nunca en `CLIENTES` sin que lo pidan.
 - **Fichas resaltadas** de los elegidos:
   [`resaltar-ficha-tecnica`](../resaltar-ficha-tecnica/SKILL.md).
 - **Pedido de precio** de lo que no está en el catálogo: borrador en el chat, sin
@@ -225,10 +342,28 @@ Ninguna fila se presenta como "cumple" si no tiene 100 % verificado; aun así,
   Pro 4: las dos marcas son de Motorola. Avigilon casi no está en el catálogo
   (R24) y Pelco solo con dos bullets de hace casi dos años.
 
+## Lo que se aprendió con el grabador de 96 TB (2026-11-24)
+
+- **El pliego puede copiar una ficha vieja.** Calzaba con el Avigilon NVR5
+  Premium (ficha de 2022), pero Avigilon hoy vende el NVR6. Su ficha de agosto
+  de 2025 falla en 3 puntos del pliego: fuente Platinum (pedía Titanium), trabaja
+  hasta 35 °C (pedía 45 °C) y no lista LOT9 ni EAC. Cuando el pliego calza con un
+  modelo, buscá también la ficha del modelo actual de esa línea y compará los dos.
+- **La versión FIPS tiene otros números.** La ficha del NVR6 FIPS (solo EE. UU.)
+  daba 1275 Mbps de grabación; la del NVR6 comercial, 1500. Usá la ficha del
+  modelo que se va a ofrecer, no la de una variante.
+- **Leé también la tabla de arriba del pliego.** "Al menos 4 puertos USB" estaba
+  solo en la descripción de la línea, no en la lista de características, y
+  ninguna de las dos fichas lo dice: queda NO SE SABE.
+- **Los PDF de las fichas** que el subagente de internet no puede leer (le llegan
+  como binario) quedan guardados: abrilos con Read, que sí los lee.
+
 ## Estado
 
 Probado el 2026-11-17 con un pliego real escaneado de 15 líneas, en modo
 `marca+cercanos` con Hanwha: `puntaje_match.py` dio los mismos 58 resultados que
 el análisis hecho a mano. También se probaron los otros dos modos, el rechazo de
-verificaciones mal armadas y la marca excluida. **Falta que lo use el equipo** y
-comprobar que se activa con el plugin instalado.
+verificaciones mal armadas y la marca excluida. El PDF sencillo se probó el
+2026-11-24: rehízo igual el PDF aprobado del grabador de 96 TB, y con un pliego
+inventado de 2 líneas pasó de `resultado.json` al borrador y al PDF. **Falta que
+lo use el equipo** y comprobar que se activa con el plugin instalado.

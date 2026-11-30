@@ -2562,3 +2562,26 @@ sobre una copia del catálogo ya cargado.
 | El mismo, con `-Guardar`, y otra vez | Guarda; la segunda corrida se niega porque ya existe |
 | `verificar-catalogo.py` antes y después | Igual (las 5 observaciones de siempre) |
 
+
+## PDF sencillo de `comparar-especificaciones` (`pdf_sencillo.py`), 2026-11-24
+
+Caso real: el pliego de un grabador de 96 TB (copiado de la ficha de Avigilon).
+Se le armó a preventa un PDF de 2 páginas a mano, y Fabián pidió que el skill
+saliera siempre con ese formato. Sin datos del caso en el repo: las pruebas
+quedaron en la carpeta temporal de la sesión.
+
+| Prueba | Resultado |
+|---|---|
+| `pdf` con el contenido del caso real, escrito a mano | 2 páginas, igual al PDF aprobado: recuadro de respuesta, 15 filas en SÍ, la comparación con Hanwha y Axis (NO en rojo, NO SE SABE en gris, un SÍ de Axis que no se esconde), 5 puntos y glosario |
+| Pliego inventado de 2 líneas: `puntaje_match.py --sin-catalogo` y después `borrador` | `resultado.json` trae `items`, `elegido` y `puesto`; el borrador arma una sección por línea, la comparación con los otros 2 y deja 7 PENDIENTE |
+| `pdf` con los PENDIENTE sin escribir | Se niega y dice dónde está cada uno |
+| Un estado "cumple" y una fila de comparación con una celda de menos | Se niega y nombra las dos filas |
+| Una línea sin modelo de la marca pedida (modo `marca+cercanos`) | Toma el más cercano de otra marca y el PENDIENTE pide decirlo |
+| Textos con ≥, ≤, × y un "< 13 W" suelto | Se ven bien (Arial) y el < no rompe el PDF |
+| Con varias líneas | Sale primero el resumen por línea (verde 100 %, amarillo desde 70 %, rojo abajo) y los encabezados se repiten al cambiar de página |
+| `comparacion` como lista de 2 tablas (Hanwha/Axis, y NVR5 contra NVR6 con la ficha de agosto 2025) | 3 páginas, secciones numeradas seguidas; el caso con una sola tabla sigue igual |
+
+Lo que cambió la conclusión: Fabián pidió validar contra la página del NVR6. Su ficha (agosto 2025) no cumple 3 puntos (Platinum, hasta 35 °C, sin LOT9 ni EAC), y la de 1275 Mbps era la del NVR6 FIPS; el comercial graba a 1500. Después preguntó si se omitía alguna especificación: al recorrer el pliego renglón por renglón faltaban 8 (Windows, 4 USB, conectores SFP incluidos, fuente en caliente, reproducir sin bajar la grabación, rieles, instalación y cantidad). Quedó en 23 filas (NVR5: 21 SÍ, 1 NO por los SFP que se venden aparte, 1 NO SE SABE por los USB) y 6 puntos para tener en cuenta; los USB no se pudieron confirmar en ningún manual. El SKILL.md ahora pide recorrer el pliego renglón por renglón antes de armar el PDF.
+
+Lo que se encontró: `reportlab` instalado con `--user` no lo ve `python -I`, que
+es como corren los scripts del plugin. Hubo que instalarlo sin `--user`.

@@ -61,7 +61,7 @@ ya no esperan aprobación de preventa.
 | R30 | Modelos desde un pliego: se comparan todas las marcas aunque el pedido nombre una, la tabla dice marca y proveedor, y con la descripción del catálogo nunca se dice "cumple" | Fabián (2026-11-05), en un estudio de mercado real | vigente |
 | R31 | Oferta dividida por sistema: títulos por sistema y la instalación al final, solo si el pedido lo pide; no se ofrece ni se pregunta | Preventa y Fabián (2026-11-05), en una cotización real | vigente, a pedido |
 | R32 | Arrendamiento: cuotas del total del proyecto a varios plazos (por defecto 4, 8 y 2 años al 11%), cada una con su tabla de amortización; solo si se pide, y no sale en el PDF | Preventa y Fabián (2026-11-09), en una cotización real | vigente, a pedido |
-| R33 | Cercanía a un pliego con porcentaje: requisitos que cumplen según la ficha oficial ÷ requisitos de la línea, con lo que falta y lo sin comprobar aparte; tres modos (más cercanos, una marca, marca + más cercanos) | Fabián (2026-11-17), en un pliego municipal escaneado | vigente |
+| R33 | Cercanía a un pliego con porcentaje: requisitos que cumplen según la ficha oficial ÷ requisitos de la línea, con lo que falta y lo sin comprobar aparte; tres modos (más cercanos, una marca, marca + más cercanos); al final, siempre un PDF sencillo con SÍ / NO en colores (2026-11-24) | Fabián (2026-11-17), en un pliego municipal escaneado | vigente |
 
 Lo que quedaba abierto con preventa y contabilidad, y cómo lo cerró
 Fabián, está en [`pendientes-comercial.md`](pendientes-comercial.md). Cómo se verifica
@@ -2308,9 +2308,18 @@ marca y además los más cercanos.
    una marca y no dice "solo", se recomienda el tercero (R30).
 5. **La tabla lleva** línea, código, producto, proveedor, precio de compra con sus
    días (R12), porcentaje, lo que cumple, lo que falta y lo que no se pudo
-   comprobar. Primero se muestra en el chat; un PDF o un Excel, solo si lo piden.
+   comprobar. Primero se muestra en el chat; un Excel, solo si lo piden.
 6. **Es análisis (R30):** no se crea nada en `CLIENTES` ni en los Excels de
    control.
+7. **Al final, siempre, un PDF sencillo** (desde el 2026-11-24): la respuesta en
+   un recuadro grande; por línea, lo que pide el pliego, lo que tiene el modelo y
+   si calza (SÍ en verde, NO en rojo, NO SE SABE en gris); por qué no calzan los
+   otros, solo con lo que los separa; lo que hay que tener en cuenta; y las
+   palabras técnicas explicadas. Frases cortas y tono neutro, porque se comparte.
+   Fabián lo pidió después de que preventa entendiera así un pliego de un
+   grabador: *"me gustó mucho ese formato de PDF... que salga con ese formato así
+   de sencillo"*. Va al lado del documento original; si ese está en `CLIENTES`,
+   se pregunta antes.
 
 El paso a paso y los scripts están en el skill `comparar-especificaciones`.
 
