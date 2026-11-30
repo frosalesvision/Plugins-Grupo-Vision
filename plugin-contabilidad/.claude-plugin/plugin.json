@@ -1,0 +1,9 @@
+{
+  "name": "contabilidad",
+  "version": "0.1.0",
+  "description": "Automatización de contabilidad de Grupo Visión: estado de flujo de efectivo y estado de cambios en el patrimonio a partir de la balanza de comprobación.",
+  "author": {
+    "name": "Fabián Rosales",
+    "email": "fabian7593@gmail.com"
+  }
+}
