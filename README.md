@@ -1,58 +1,71 @@
-# Preventa-Automation
+# Plugins Grupo Visión
 
-Repositorio de automatización de preventa de Grupo Visión (Costa Rica).
-Es, a la vez, el **código fuente y el marketplace privado** de Claude Code
-del plugin `preventa`: un solo repo, sin que nadie del equipo tenga que
-copiar archivos a mano.
+Automatizaciones de Grupo Visión (Costa Rica) hechas como plugins de Claude
+Code: **un plugin por área**, todos en este repo. Cada persona instala solo el
+de su área.
 
-## Qué es esto
+| Área | Plugin | Qué hace | Detalle |
+|---|---|---|---|
+| Preventa | `preventa` | Cotizaciones de sistemas de seguridad y cámaras: catálogo, matriz, PDF, correos, comparación contra pliegos. | [`preventa/plugin-preventa/README.md`](preventa/plugin-preventa/README.md) |
+| Contabilidad | `contabilidad` | Estado de flujo de efectivo y de cambios en el patrimonio desde la balanza de comprobación. | [`contabilidad/plugin-contabilidad/README.md`](contabilidad/plugin-contabilidad/README.md) |
 
-El equipo de preventa arma cotizaciones de sistemas de seguridad/cámaras
-de forma manual, en Excel. Este repo contiene un plugin de Claude Code
-(`plugin-preventa/`) que automatiza partes de ese flujo: verificar qué
-accesos hay listos, armar cotizaciones, redactar seguimientos por correo,
-generar el PDF para el cliente y (más adelante) sincronizar con Bitrix24.
-
-Ver [`docs/notas-proceso.md`](docs/notas-proceso.md) para el detalle
-completo del proceso de negocio, y [`plugin-preventa/README.md`](plugin-preventa/README.md)
-para el detalle de cada skill.
-
-## Cómo instalar el plugin (cualquier computadora, sin programar)
-
-Con Claude Code instalado y acceso de lectura a este repo privado de
-GitHub (credenciales de git ya configuradas, ej. `gh auth login`):
+## Estructura
 
 ```
-/plugin marketplace add frosalesvision/Preventa-Automation
-/plugin install preventa@preventa-automation
+.claude-plugin/marketplace.json   → catálogo del repo: qué plugins hay y en qué carpeta está cada uno
+scripts/publicar-plugin-onedrive.py → publica un plugin en su carpeta de OneDrive (instalación sin GitHub)
+preventa/
+  plugin-preventa/                → el plugin (skills, machote)
+  docs/                           → reglas de negocio, pruebas, notas del proceso, pendientes
+  scripts/                        → verificador del catálogo, mediciones, pruebas de punta a punta
+contabilidad/
+  plugin-contabilidad/            → el plugin (skills, núcleo de cálculo, perfiles)
+sandbox-pruebas/                  → réplica de carpetas de preventa para probar (queda en la raíz:
+                                    dentro de preventa/ pasaría el límite de 260 caracteres de Windows)
 ```
 
-Con eso alcanza — Claude Code descarga el plugin desde este repo y lo
-deja disponible en esa computadora.
+Lo que trabaja con datos reales (`recursos-originales/`, `material-video/`,
+mediciones) existe solo en la computadora y nunca entra al repo (ver
+`.gitignore`).
 
-## Estructura del repo
+## Qué es el catálogo (`marketplace.json`)
 
-```
-.claude-plugin/marketplace.json   → define este repo como marketplace
-plugin-preventa/                  → el plugin en sí (skills, machote, .mcp.json)
-docs/reglas-negocio.md            → las reglas de negocio, con un índice al principio
-docs/pendientes-comercial.md      → lo que falta que conteste preventa o contabilidad
-docs/pruebas-validacion.md        → pruebas, casos patrón, mediciones y bitácora
-docs/notas-proceso.md             → contexto del proceso de negocio
-scripts/                          → verificador del catálogo, mediciones y línea base
-```
+Es la "lista de plugins" que lee Claude Code: dice cómo se llama el catálogo,
+qué plugins trae y en qué carpeta está cada uno. `/plugin marketplace add`
+registra el catálogo una vez; `/plugin install <plugin>@<catálogo>` instala
+uno de sus plugins.
 
-Si es la primera vez que ves esto, empezá por
-[`plugin-preventa/README.md`](plugin-preventa/README.md): qué hace cada
-skill, cómo se instala y cómo se arma la primera cotización.
+Hay dos formas de instalar:
 
-## Importante
+- **Sin GitHub (la del equipo):** cada área tiene una carpeta compartida de
+  OneDrive con su propio catálogo de un solo plugin, que arma
+  `scripts/publicar-plugin-onedrive.py`. Preventa: carpeta
+  `Plugin_preventas_IA_automation`, `/plugin install preventa@preventa-automation`
+  (no cambió con la reorganización del repo). Contabilidad: carpeta pendiente
+  de crear.
+- **Con GitHub (quien mantiene los plugins):**
+  ```
+  /plugin marketplace add frosalesvision/Plugins-Grupo-Vision
+  /plugin install preventa@plugins-grupo-vision
+  /plugin install contabilidad@plugins-grupo-vision
+  ```
 
-- Este repo es **privado** y así debe quedarse: nunca se sube información
-  real de clientes, precios ni credenciales (ver `.gitignore`).
-- Todo el contenido del plugin está en español.
-- **Permisos de GitHub:** solo el dueño del repo (Fabián) debe tener rol
-  de **escritura**. Al agregar a los demás como colaboradores, dales rol
-  **Read** (Settings → Collaborators and teams) — con eso alcanza para
-  instalar el plugin (`/plugin marketplace add` solo necesita lectura),
-  y nadie más puede hacer push de cambios al repo compartido.
+## Publicar un cambio
+
+1. Commit (solo Fabián commitea y hace push; ver abajo).
+2. Desde la raíz: `python scripts/publicar-plugin-onedrive.py preventa`
+   (compara) y luego con `--copiar`. Igual con `contabilidad` cuando tenga su
+   carpeta.
+
+## Reglas del repo
+
+- Es **privado** y así se queda: nunca información real de clientes, precios,
+  estados financieros ni credenciales.
+- Todo el contenido de los plugins está en español.
+- **Permisos de GitHub:** solo el dueño (Fabián) con rol de escritura; los
+  demás colaboradores con rol **Read** (alcanza para instalar con
+  `/plugin marketplace add`).
+- Un área no usa los archivos de otra. Si dos áreas necesitan conectarse (por
+  ejemplo, una cotización aprobada que pasa a operaciones), se conectan por
+  datos compartidos (un archivo o un registro con formato fijo), no
+  llamándose un plugin al otro.

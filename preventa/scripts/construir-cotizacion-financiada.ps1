@@ -11,7 +11,7 @@
 #      precio, el origen del precio unitario (la cuota del cuadro que le
 #      corresponde por ID) y la etiqueta del total.
 $ErrorActionPreference = "Stop"
-$path = (Resolve-Path "plugin-preventa\skills\armar-cotizacion\references\Machote Matriz y oferta.xlsx").Path
+$path = (Resolve-Path (Join-Path $PSScriptRoot "..\plugin-preventa\skills\armar-cotizacion\references\Machote Matriz y oferta.xlsx")).Path
 
 $excel = New-Object -ComObject Excel.Application
 $excel.Visible = $false

@@ -32,8 +32,8 @@ lenguaje simple — no asumas que sabe qué es un plugin o un MCP:
      [`README`](../../README.md), sección "Instalación".
    - **Con GitHub (alternativa, ej. para quien mantiene el plugin):**
      ```
-     /plugin marketplace add frosalesvision/Preventa-Automation
-     /plugin install preventa@preventa-automation
+     /plugin marketplace add frosalesvision/Plugins-Grupo-Vision
+     /plugin install preventa@plugins-grupo-vision
      ```
      (Repo privado — necesita acceso de lectura en GitHub, con `gh auth
      login` ya configurado.)

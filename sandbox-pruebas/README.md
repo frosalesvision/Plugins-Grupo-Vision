@@ -26,7 +26,7 @@ cotizacion` sin tocar la carpeta compartida real de la empresa.
   2026-08-26), con `Cotización #1-2026 primer proyecto/` ya existente
   y `Cotización #2-2026 camaras/` creada durante la prueba (con el
   machote copiado adentro de `Matriz-Oferta/`). Junto con la fila falsa
-  en `plugin-preventa/recursos-originales/Control de cotizaciones 2026
+  en `preventa/plugin-preventa/recursos-originales/Control de cotizaciones 2026
   - CON FILA SANDBOX FABIAN.csv` (copia del Excel maestro real +1 fila
   inventada, protegida por `.gitignore`), permite probar el flujo
   completo de 1 a 6, incluyendo el número de oferta real.

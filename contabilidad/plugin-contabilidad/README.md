@@ -106,7 +106,7 @@ propiedad intelectual.
 ## Pruebas
 
 ```
-python plugin-contabilidad/skills/estados-financieros/scripts/pruebas/test_eeff.py
+python contabilidad/plugin-contabilidad/skills/estados-financieros/scripts/pruebas/test_eeff.py
 ```
 
 Empresa inventada (14 pruebas): flujo y patrimonio, cuenta sin clasificar
@@ -115,10 +115,15 @@ del mismo año, empresa nueva, comparativo calculado desde balanzas, la línea d
 comandos, propuesta de perfil (y que pida decidir lo desconocido), perfil
 inválido, Excel y JSON.
 
-## Pendiente de publicación
+## Instalación
 
-- Carpeta de OneDrive para instalar el plugin sin GitHub (como preventa), con
-  acceso solo para contabilidad.
-- Agregarlo a `.claude-plugin/marketplace.json` y adaptar
-  `scripts/publicar-plugin-onedrive.py` para publicar cada plugin en su propia
-  carpeta (hoy publica solo preventa).
+- **Con GitHub** (quien mantiene los plugins):
+  `/plugin marketplace add frosalesvision/Plugins-Grupo-Vision` y
+  `/plugin install contabilidad@plugins-grupo-vision`.
+- **Sin GitHub (el equipo de contabilidad): pendiente.** Falta crear una carpeta
+  de OneDrive solo para contabilidad, compartida solo con ese equipo, y ponerla
+  en `PLUGINS` de `scripts/publicar-plugin-onedrive.py` (el script ya publica
+  cada plugin en su carpeta con su propio catálogo). Después: `python
+  scripts/publicar-plugin-onedrive.py contabilidad --copiar` desde la raíz del
+  repo, y cada persona `/plugin marketplace add "<ruta de esa carpeta>"` +
+  `/plugin install contabilidad@contabilidad-grupo-vision`.

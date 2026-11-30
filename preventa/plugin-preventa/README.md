@@ -69,20 +69,20 @@ ver Opción A abajo).
    **Opción B — con cuenta de GitHub (alternativa, ej. para quien
    mantiene el plugin):**
    ```
-   /plugin marketplace add frosalesvision/Preventa-Automation
-   /plugin install preventa@preventa-automation
+   /plugin marketplace add frosalesvision/Plugins-Grupo-Vision
+   /plugin install preventa@plugins-grupo-vision
    ```
    El repo es privado — hace falta acceso de lectura en GitHub. Si el
    comando falla por permisos, correr `gh auth login` primero (o pedirle
    a quien te dio el acceso que confirme que tu usuario de GitHub está
-   agregado al repo `frosalesvision/Preventa-Automation`).
+   agregado al repo `frosalesvision/Plugins-Grupo-Vision`).
 
    ⚠️ **Mantenimiento de la Opción A (nota para quien administra el
    plugin, no para quien lo instala):** la carpeta de OneDrive es una
    copia manual del repo de git, no se actualiza sola. Cada vez que se
    publique un cambio nuevo, después del commit, hay que correr
-   `python scripts/publicar-plugin-onedrive.py --copiar` (sin `--copiar`
-   solo compara): copia lo trackeado en git tal como está en HEAD, nunca
+   `python scripts/publicar-plugin-onedrive.py preventa --copiar` desde la raíz
+   del repo (sin `--copiar` solo compara): copia lo trackeado en git tal como está en HEAD, nunca
    `recursos-originales/` ni nada con datos reales de clientes, y
    verifica cada archivo. Se actualizó por última vez el 2026-10-26. No
    está confirmado todavía si `/plugin marketplace update` refresca solo

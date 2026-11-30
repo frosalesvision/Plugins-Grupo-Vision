@@ -18,7 +18,8 @@ $ErrorActionPreference = "Stop"
 
 $raiz     = Split-Path $PSScriptRoot -Parent
 $machote  = Join-Path $raiz "plugin-preventa\skills\armar-cotizacion\references\Machote Matriz y oferta.xlsx"
-$sandbox  = Join-Path $raiz "sandbox-pruebas\CLIENTES"
+# sandbox-pruebas queda en la raiz del repo (dentro de preventa\ pasaria el limite de 260 caracteres de Windows)
+$sandbox  = Join-Path (Split-Path $raiz -Parent) "sandbox-pruebas\CLIENTES"
 $cliente  = Join-Path $sandbox "Sandbox-Fabian"
 $anio     = 2026
 $desc     = "prueba"

@@ -1,5 +1,5 @@
 {
-  "name": "preventa-automation",
+  "name": "plugins-grupo-vision",
   "owner": {
     "name": "Fabián Rosales",
     "email": "fabian7593@gmail.com"
@@ -7,8 +7,13 @@
   "plugins": [
     {
       "name": "preventa",
-      "source": "./plugin-preventa",
+      "source": "./preventa/plugin-preventa",
       "description": "Automatización del flujo de trabajo de preventa (cotizaciones de sistemas de seguridad/cámaras) para Grupo Visión."
+    },
+    {
+      "name": "contabilidad",
+      "source": "./contabilidad/plugin-contabilidad",
+      "description": "Automatización de contabilidad de Grupo Visión: estado de flujo de efectivo y estado de cambios en el patrimonio desde la balanza de comprobación."
     }
   ]
 }
