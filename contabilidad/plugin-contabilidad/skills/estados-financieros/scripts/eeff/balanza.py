@@ -83,12 +83,7 @@ def _anio(valor) -> int | None:
     return None
 
 
-def leer_balanza(ruta, hoja: str | None = None, columna: str | None = None) -> Balanza:
-    """Lee los saldos de UNA columna (un mes) de la balanza.
-
-    columna: letra de la columna a leer (ej. "O"). Sin ella, la última columna
-    de mes del encabezado (en un reporte anual, diciembre).
-    """
+def _abrir(ruta, hoja):
     wb = openpyxl.load_workbook(ruta, data_only=True)
     if hoja is not None and hoja not in wb.sheetnames:
         raise ErrorBalanza(f"El archivo no tiene la hoja '{hoja}'. Hojas: {', '.join(wb.sheetnames)}")
@@ -112,18 +107,12 @@ def leer_balanza(ruta, hoja: str | None = None, columna: str | None = None) -> B
                 col_desc = celda.column
     if col_desc is None:
         raise ErrorBalanza("No encuentro la columna 'Descripcion'.")
+    cols_mes = {c.column: MESES[normalizar(c.value)] for c in ws[fila_enc] if normalizar(c.value) in MESES}
+    return ws, fila_enc, col_cod, col_desc, cols_mes
 
-    cols_mes = {c.column: MESES[normalizar(c.value)] for c in ws[fila_enc]
-                if normalizar(c.value) in MESES}
-    if columna:
-        col = column_index_from_string(columna.upper())
-    elif cols_mes:
-        col = max(cols_mes)
-    else:
-        raise ErrorBalanza("No encuentro columnas de meses en el encabezado; indicá la columna a leer.")
-    mes = cols_mes.get(col)
+
+def _columna(ruta, ws, fila_enc, col_cod, col_desc, col, mes) -> Balanza:
     anio = _anio(ws.cell(fila_enc - 1, col).value) if fila_enc > 1 else None
-
     cuentas: dict = {}
     for r in range(fila_enc + 1, ws.max_row + 1):
         cod = ws.cell(r, col_cod).value
@@ -145,6 +134,56 @@ def leer_balanza(ruta, hoja: str | None = None, columna: str | None = None) -> B
         raise ErrorBalanza(f"La columna {get_column_letter(col)} está vacía: ¿es la columna correcta?")
     origen = f"{ruta} | hoja '{ws.title}' | columna {get_column_letter(col)}"
     return Balanza(cuentas, anio, mes, origen)
+
+
+def leer_balanza(ruta, hoja: str | None = None, columna: str | None = None) -> Balanza:
+    """Lee los saldos de UNA columna (un mes) de la balanza.
+
+    columna: letra de la columna a leer (ej. "O"). Sin ella, la última columna
+    de mes del encabezado (en un reporte anual, diciembre).
+    """
+    ws, fila_enc, col_cod, col_desc, cols_mes = _abrir(ruta, hoja)
+    if columna:
+        col = column_index_from_string(columna.upper())
+        return _columna(ruta, ws, fila_enc, col_cod, col_desc, col, cols_mes.get(col))
+    if not cols_mes:
+        raise ErrorBalanza("No encuentro columnas de meses en el encabezado; indicá la columna a leer.")
+    # el último mes CON saldos (a mitad de año los meses que faltan vienen vacíos)
+    for col in sorted(cols_mes, reverse=True):
+        try:
+            return _columna(ruta, ws, fila_enc, col_cod, col_desc, col, cols_mes[col])
+        except ErrorBalanza as e:
+            if "está vacía" not in str(e):
+                raise
+    raise ErrorBalanza("Todas las columnas de meses están vacías.")
+
+
+def leer_meses(ruta, hoja: str | None = None) -> dict:
+    """Todos los meses de la balanza (mes -> Balanza), del mismo año que la última columna de mes.
+
+    Las columnas de un año viejo que hayan quedado en un libro hecho a mano se ignoran; las de
+    meses que todavía no tienen saldos (todo en cero) también.
+    """
+    ws, fila_enc, col_cod, col_desc, cols_mes = _abrir(ruta, hoja)
+    if not cols_mes:
+        raise ErrorBalanza("No encuentro columnas de meses en el encabezado.")
+    anio = _anio(ws.cell(fila_enc - 1, max(cols_mes)).value) if fila_enc > 1 else None
+    meses: dict = {}
+    for col, mes in sorted(cols_mes.items()):
+        if fila_enc > 1 and _anio(ws.cell(fila_enc - 1, col).value) != anio:
+            continue
+        try:
+            b = _columna(ruta, ws, fila_enc, col_cod, col_desc, col, mes)
+        except ErrorBalanza as e:
+            if "está vacía" in str(e):
+                continue
+            raise
+        if mes in meses:
+            raise ErrorBalanza(f"El mes {mes} aparece dos veces en el encabezado.")
+        meses[mes] = b
+    if not meses:
+        raise ErrorBalanza("No encontré meses con saldos.")
+    return meses
 
 
 def balanza_vacia(anio: int | None = None) -> Balanza:

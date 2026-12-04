@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 3,
   "id": "grupo-vision-cr",
   "empresa": {
     "nombre": "Grupo Visión Tecnologías de Costa Rica S.A.",
@@ -9,39 +9,187 @@
     "activo": "01",
     "pasivo": "02",
     "patrimonio": "03",
-    "resultados": ["04", "05", "06", "07", "08", "09"]
+    "resultados": [
+      "04",
+      "05",
+      "06",
+      "07",
+      "08",
+      "09"
+    ]
   },
-  "efectivo": ["01-01-01"],
+  "efectivo": [
+    "01-01-01"
+  ],
   "depreciacion": {
-    "dentro_de": ["01-02-01"],
+    "modo": "gasto",
+    "dentro_de": [
+      "01-02-01"
+    ],
     "descripcion_contiene": "depreciacion acumulada",
-    "gasto": ["06-01-03-009"]
+    "gasto": [
+      "06-01-03-009"
+    ]
   },
   "lineas": [
-    {"id": "resultado", "etiqueta": "Excedente o déficit del período", "tipo": "resultado"},
-    {"id": "depreciacion", "etiqueta": "Depreciaciones", "tipo": "depreciacion"},
-    {"id": "ajuste_anterior", "etiqueta": "Afectación de utilidad por impuesto anterior", "tipo": "patrimonio"},
-    {"id": "cxc", "etiqueta": "Cuentas por cobrar", "cuentas": ["01-01-07", "01-01-10"]},
-    {"id": "inventario", "etiqueta": "Inventario", "cuentas": ["01-01-13", "01-01-17"]},
-    {"id": "proyectos", "etiqueta": "Proyectos en proceso", "cuentas": ["01-01-19"]},
-    {"id": "anticipados", "etiqueta": "Gastos pagados por anticipado", "cuentas": ["01-01-22"]},
-    {"id": "depositos", "etiqueta": "Depósitos en garantía", "cuentas": ["01-02-13"]},
-    {"id": "ppe", "etiqueta": "Propiedad, planta y equipo", "tipo": "activo_depreciable", "cuentas": ["01-02-01"]},
-    {"id": "cxp", "etiqueta": "Cuentas y documentos por pagar", "cuentas": ["02-01-01", "02-01-07"]},
-    {"id": "impuestos", "etiqueta": "Impuestos por pagar", "cuentas": ["02-01-04"]},
-    {"id": "prestamos", "etiqueta": "Préstamos por pagar", "cuentas": ["02-02-01"]},
-    {"id": "relacionadas", "etiqueta": "Compañías relacionadas", "cuentas": []},
-    {"id": "aportes", "etiqueta": "Aportes adicionales", "tipo": "patrimonio"}
+    {
+      "id": "resultado",
+      "etiqueta": "Resultado antes de impuesto sobre la renta",
+      "tipo": "resultado"
+    },
+    {
+      "id": "depreciacion",
+      "etiqueta": "Depreciaciones",
+      "tipo": "depreciacion"
+    },
+    {
+      "id": "diferencial_cambiario",
+      "etiqueta": "Diferencial cambiario del efectivo (no es flujo)",
+      "tipo": "ajuste_tipo_cambio",
+      "cuentas_resultado": [
+        "04-01-16-001-003",
+        "07-01-01-001-005"
+      ]
+    },
+    {
+      "id": "ajuste_anterior",
+      "etiqueta": "Ajustes de períodos anteriores",
+      "tipo": "patrimonio"
+    },
+    {
+      "id": "cxc",
+      "etiqueta": "Variación en cuentas por cobrar",
+      "cuentas": [
+        "01-01-07",
+        "01-01-10"
+      ]
+    },
+    {
+      "id": "inventario",
+      "etiqueta": "Variación en inventario",
+      "cuentas": [
+        "01-01-13",
+        "01-01-17"
+      ]
+    },
+    {
+      "id": "proyectos",
+      "etiqueta": "Variación en proyectos en proceso",
+      "cuentas": [
+        "01-01-19"
+      ]
+    },
+    {
+      "id": "anticipados",
+      "etiqueta": "Variación en gastos pagados por anticipado",
+      "cuentas": [
+        "01-01-22"
+      ]
+    },
+    {
+      "id": "cxp",
+      "etiqueta": "Variación en cuentas y documentos por pagar",
+      "cuentas": [
+        "02-01-01",
+        "02-01-07"
+      ]
+    },
+    {
+      "id": "impuestos",
+      "etiqueta": "Variación en impuestos por pagar",
+      "cuentas": [
+        "02-01-04"
+      ]
+    },
+    {
+      "id": "isr_pagado",
+      "etiqueta": "Impuesto sobre la renta pagado",
+      "tipo": "impuesto_renta",
+      "cuentas": [
+        "02-01-04-001-002",
+        "01-01-22-001-006",
+        "01-01-22-001-009"
+      ],
+      "gasto": [
+        "09-01-01-001-001"
+      ],
+      "tasa": 0.3,
+      "base_excluye": [
+        "09"
+      ],
+      "tolerancia": 1000
+    },
+    {
+      "id": "ppe",
+      "etiqueta": "Adquisición neta de propiedad, planta y equipo",
+      "tipo": "activo_depreciable",
+      "cuentas": [
+        "01-02-01"
+      ]
+    },
+    {
+      "id": "depositos",
+      "etiqueta": "Depósitos en garantía",
+      "cuentas": [
+        "01-02-13"
+      ]
+    },
+    {
+      "id": "prestamos",
+      "etiqueta": "Préstamos con compañías relacionadas",
+      "cuentas": [
+        "02-02-01"
+      ]
+    },
+    {
+      "id": "aportes",
+      "etiqueta": "Aportes de capital",
+      "tipo": "patrimonio"
+    },
+    {
+      "id": "efecto_tipo_cambio",
+      "etiqueta": "Efecto de las variaciones en el tipo de cambio sobre el efectivo",
+      "tipo": "efecto_tipo_cambio"
+    }
   ],
   "patrimonio": {
     "hoja": "Cambios en el patrimonio",
     "titulo": "Estado de Cambios en el Patrimonio",
     "subtitulo": "(Expresados en colones costarricenses)",
     "componentes": [
-      {"id": "capital", "etiqueta": "Capital Social", "cuentas": ["03-01-01"], "otros_en": "aportes"},
-      {"id": "aportes_adicionales", "etiqueta": "Aportes Adicionales", "cuentas": ["03-01-04"], "otros_en": "aportes"},
-      {"id": "reservas", "etiqueta": "Reservas", "cuentas": ["03-01-07"], "otros_en": "ajuste_anterior"},
-      {"id": "acumulados", "etiqueta": "Resultados Acumulados", "cuentas": ["03-01-16"], "otros_en": "ajuste_anterior", "recibe_traslado": true}
+      {
+        "id": "capital",
+        "etiqueta": "Capital Social",
+        "cuentas": [
+          "03-01-01"
+        ],
+        "otros_en": "aportes"
+      },
+      {
+        "id": "aportes_adicionales",
+        "etiqueta": "Aportes Adicionales",
+        "cuentas": [
+          "03-01-04"
+        ],
+        "otros_en": "aportes"
+      },
+      {
+        "id": "reservas",
+        "etiqueta": "Reservas",
+        "cuentas": [
+          "03-01-07"
+        ],
+        "otros_en": "ajuste_anterior"
+      },
+      {
+        "id": "acumulados",
+        "etiqueta": "Resultados Acumulados",
+        "cuentas": [
+          "03-01-16"
+        ],
+        "otros_en": "ajuste_anterior",
+        "recibe_traslado": true
+      }
     ],
     "etiqueta_resultado": "Resultado del periodo",
     "filas": {
@@ -51,80 +199,128 @@
       "final": "Balance al {fecha}"
     },
     "filas_otros": [
-      {"id": "aportes", "etiqueta": "Aportes Adicionales"},
-      {"id": "ajuste_anterior", "etiqueta": "Afectación de utilidad por impuesto anterior"}
+      {
+        "id": "aportes",
+        "etiqueta": "Aportes de capital"
+      },
+      {
+        "id": "ajuste_anterior",
+        "etiqueta": "Ajustes de períodos anteriores"
+      }
     ],
-    "orden_filas": ["inicial", "otros:aportes", "traslado", "resultado", "otros:ajuste_anterior", "final"]
+    "orden_filas": [
+      "inicial",
+      "otros:aportes",
+      "traslado",
+      "resultado",
+      "otros:ajuste_anterior",
+      "final"
+    ]
   },
   "formatos": [
     {
-      "id": "actual",
+      "id": "niif",
       "hoja": "Flujo de efectivo",
       "titulo": "Estado de Flujo de Efectivo",
+      "nota": "Método indirecto, NIIF para las PYMES, sección 7.",
       "secciones": [
-        {"titulo": null, "lineas": ["resultado", "depreciacion", "ajuste_anterior"], "subtotal": "Total ajustes"},
-        {"titulo": "Flujos de efectivo por actividades de inversión",
-         "lineas": ["cxc", "inventario", "proyectos", "anticipados", "depositos", "ppe"],
-         "subtotal": "Efectivo obtenido en actividades de inversión"},
-        {"titulo": "Flujos de efectivo por actividades de financiamiento",
-         "lineas": ["cxp", "impuestos", "prestamos", "relacionadas", "aportes"],
-         "subtotal": "Efectivo obtenido en actividades de financiamiento"}
-      ]
-    },
-    {
-      "id": "niif",
-      "hoja": "Flujo NIIF (propuesta)",
-      "titulo": "Estado de Flujo de Efectivo",
-      "nota": "Propuesta según NIIF para las PYMES, sección 7: mismo flujo neto que la hoja 'Flujo de efectivo', solo cambia la agrupación. No reemplaza el formato actual hasta que contabilidad lo apruebe.",
-      "etiquetas": {
-        "resultado": "Resultado del período",
-        "ajuste_anterior": "Ajustes de períodos anteriores",
-        "cxc": "Variación en cuentas por cobrar",
-        "inventario": "Variación en inventario",
-        "proyectos": "Variación en proyectos en proceso",
-        "anticipados": "Variación en gastos pagados por anticipado",
-        "cxp": "Variación en cuentas y documentos por pagar",
-        "impuestos": "Variación en impuestos por pagar",
-        "ppe": "Adquisición de propiedad, planta y equipo"
-      },
-      "secciones": [
-        {"titulo": "Flujos de efectivo por actividades de operación",
-         "lineas": ["resultado", "depreciacion", "ajuste_anterior", "cxc", "inventario", "proyectos", "anticipados", "cxp", "impuestos"],
-         "subtotal": "Efectivo neto de actividades de operación"},
-        {"titulo": "Flujos de efectivo por actividades de inversión",
-         "lineas": ["ppe", "depositos"],
-         "subtotal": "Efectivo neto de actividades de inversión"},
-        {"titulo": "Flujos de efectivo por actividades de financiamiento",
-         "lineas": ["prestamos", "relacionadas", "aportes"],
-         "subtotal": "Efectivo neto de actividades de financiamiento"}
-      ]
+        {
+          "titulo": "Flujos de efectivo por actividades de operación",
+          "lineas": [
+            "resultado",
+            "depreciacion",
+            "diferencial_cambiario",
+            "ajuste_anterior",
+            "cxc",
+            "inventario",
+            "proyectos",
+            "anticipados",
+            "cxp",
+            "impuestos"
+          ],
+          "subtotal": "Efectivo generado por las operaciones"
+        },
+        {
+          "titulo": null,
+          "acumula": true,
+          "lineas": [
+            "isr_pagado"
+          ],
+          "subtotal": "Efectivo neto de actividades de operación"
+        },
+        {
+          "titulo": "Flujos de efectivo por actividades de inversión",
+          "lineas": [
+            "ppe",
+            "depositos"
+          ],
+          "subtotal": "Efectivo neto de actividades de inversión"
+        },
+        {
+          "titulo": "Flujos de efectivo por actividades de financiamiento",
+          "lineas": [
+            "prestamos",
+            "aportes"
+          ],
+          "subtotal": "Efectivo neto de actividades de financiamiento"
+        }
+      ],
+      "efecto_cambiario": "efecto_tipo_cambio"
     }
   ],
   "textos": {
     "fecha": "Al {fecha}",
-    "flujo_neto": "Flujo neto de efectivo del periodo",
-    "saldo_inicial": "Saldo al inicio del periodo",
-    "saldo_final": "Saldo al final del periodo",
+    "flujo_neto": "Aumento (disminución) neto del efectivo",
+    "saldo_inicial": "Efectivo al inicio del período",
+    "saldo_final": "Efectivo al final del período",
     "segun_balanza": "Efectivo según la balanza",
     "diferencia": "Diferencia (debe ser 0)"
+  },
+  "formato_numero": {
+    "miles": " ",
+    "decimal": ","
   },
   "cruces": {
     "estado_resultados": {
       "columna": "Acumulado",
-      "lineas": [{"etiqueta": "UTILIDAD NETA DEL EJERCICIO", "dato": "resultado_periodo"}]
+      "lineas": [
+        {
+          "etiqueta": "UTILIDAD NETA DEL EJERCICIO",
+          "dato": "resultado_neto"
+        }
+      ]
     },
     "balance": {
       "columna": null,
       "lineas": [
-        {"etiqueta": "EFECTIVO Y EQUIVALENTES DE EFECTIVO", "dato": "efectivo_final"},
-        {"etiqueta": "TOTAL PATRIMONIO", "dato": "patrimonio_final"}
+        {
+          "etiqueta": "EFECTIVO Y EQUIVALENTES DE EFECTIVO",
+          "dato": "efectivo_final"
+        },
+        {
+          "etiqueta": "TOTAL PATRIMONIO",
+          "dato": "patrimonio_final"
+        }
       ]
     }
   },
   "notas": [
-    "Clasificación: la hoja 'Flujo de efectivo' reproduce el formato que usa contabilidad (cuentas por cobrar, inventario, proyectos y gastos anticipados bajo inversión; cuentas por pagar e impuestos bajo financiamiento). La hoja 'Flujo NIIF (propuesta)' agrupa según NIIF para las PYMES, sección 7. Contabilidad decide cuál se entrega.",
-    "Cuenta 02-02-01 (cuentas y documentos por pagar a largo plazo): se presenta como 'Préstamos por pagar', igual que en el flujo de contabilidad, pero en su hoja de prueba aparece como 'Compañías relacionadas'. Confirmar cuál es.",
-    "Impuesto sobre la renta: se usa la utilidad neta tal como sale de la balanza, que ya incluye el impuesto registrado en el período. Confirmar que no falta un asiento de cierre del impuesto.",
-    "Efecto del tipo de cambio sobre el efectivo en dólares: no se presenta por separado; hace falta el detalle del diferencial cambiario de las cuentas bancarias."
+    "Impuestos (Costa Rica): en 'Impuesto sobre la renta pagado' van el ISR por pagar, los pagos parciales (art. 22 LISR) y la retención del 2 % del Estado (art. 23 inc. g LISR, pago a cuenta que se acredita en la D-101). El IVA, la retención de remesas al exterior y el impuesto al salario de empleados son impuestos que la empresa cobra o retiene por cuenta de otros: van en 'Variación en impuestos por pagar'.",
+    "Tipo de cambio: el diferencial cambiario se registra solo contra los bancos en dólares (contabilidad, 2026-12-04), así que el diferencial neto del período es el efecto del tipo de cambio sobre el efectivo (NIIF 7.13).",
+    "Préstamos con compañías relacionadas se presentan por su variación neta (sin el detalle de préstamos recibidos y pagados)."
+  ],
+  "firmas": [
+    {
+      "cargo": "Elaborado por",
+      "nombre": "Contador(a)"
+    },
+    {
+      "cargo": "Revisado por",
+      "nombre": ""
+    },
+    {
+      "cargo": "Aprobado por",
+      "nombre": "Representante legal"
+    }
   ]
 }

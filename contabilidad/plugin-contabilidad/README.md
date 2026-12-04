@@ -1,84 +1,119 @@
 # Plugin `contabilidad` (Grupo Visión)
 
-Automatiza trabajo manual del área contable. Versión 0.1: **estado de flujo de
-efectivo** y **estado de cambios en el patrimonio** a partir de la balanza de
-comprobación.
+Automatiza trabajo manual del área contable. Versión 0.3: **estado de flujo de
+efectivo** (NIIF para las PYMES, sección 7) y **estado de cambios en el
+patrimonio**, con el **cierre del mes y el acumulado del año**, a partir de la
+balanza de comprobación, en Excel y PDF con firmas.
 
 | Skill | Qué hace | Estado |
 |---|---|---|
-| `estados-financieros` | Arma el flujo de efectivo (método indirecto) y el estado de cambios en el patrimonio desde dos balanzas (cierre anterior y actual), con verificaciones y un Excel auditable. También flujos mensuales o trimestrales, y empresas nuevas sin cierre anterior. | Funcional, validado con el cierre 2025; faltan respuestas de contabilidad (abajo) |
-| `configurar-empresa` | Arma el perfil de una empresa (qué cuenta va a qué línea) proponiéndolo desde los nombres de las cuentas de su balanza; contabilidad confirma o corrige. También completa un perfil cuando aparece una cuenta nueva. | Funcional: con la balanza de Grupo Visión propone lo mismo que el perfil hecho a mano |
+| `estados-financieros` | Arma el flujo de efectivo (método indirecto) y el estado de cambios en el patrimonio desde dos balanzas (cierre anterior y actual), con verificaciones, un Excel auditable, un PDF y el flujo por mes. También empresas nuevas sin cierre anterior. | Funcional, validado al céntimo con los cierres 2023, 2024 y 2025 |
+| `configurar-empresa` | Arma el perfil de una empresa (qué cuenta va a qué línea, cuentas del impuesto sobre la renta, gasto por depreciación) proponiéndolo desde los nombres de las cuentas de su balanza; contabilidad confirma o corrige. También completa un perfil cuando aparece una cuenta nueva. | Funcional: con la balanza de Grupo Visión propone lo mismo que el perfil hecho a mano |
 
 ## Cómo se usa
 
 Pedirle a Claude, por ejemplo: *"armá el flujo de efectivo y el estado de
 patrimonio de 2025"*. El skill pide los archivos, muestra una **vista previa**
-con las cifras y las verificaciones, y solo con el "sí" genera el Excel.
+con las cifras y las verificaciones, y solo con el "sí" genera el Excel y el PDF.
 
 Archivos que necesita (el skill tiene la tabla completa por caso):
 
 | Caso | Pide |
 |---|---|
 | Año normal | el `03` del año, el `03` del año anterior y el JSON que dejó la corrida pasada |
-| Grupo Visión 2025 | el `03` de 2025 y el libro de flujo hecho a mano (de ahí salen diciembre 2024 y la columna comparativa) |
-| Primer año con la herramienta, sin nada hecho a mano | el `03` del año, el del año anterior y el de hace dos años (el comparativo se calcula) |
+| Grupo Visión 2025 | el `03` de 2025, el `03` de 2024 y el libro de flujo 2024 de contabilidad (de ahí sale el cierre 2023 para calcular el comparativo) |
+| Primer año con la herramienta, otra empresa | el `03` del año, el del año anterior y el de hace dos años (el comparativo se calcula) |
 | Empresa nueva (sin cierre anterior) | solo el `03` del período: todo empieza en cero, sin comparativo |
 
 En todos los casos, opcional y recomendado: el estado de resultados (`01`) y el
 balance de situación (`02`), para cruzar contra los reportes oficiales. Si es
 otra empresa, primero `configurar-empresa` arma su perfil.
 
-Lo que entrega: un Excel con las hojas *Flujo de efectivo* (formato actual de
-contabilidad), *Flujo NIIF (propuesta)*, *Cambios en el patrimonio*,
-*Variaciones* (las dos balanzas cuenta por cuenta, con la línea a la que va
-cada una) y *Verificaciones*; y un JSON que es el comparativo del año siguiente.
-Las cifras de los estados son fórmulas que llevan a la hoja *Variaciones*.
+Lo que entrega:
+- **Excel**: *Flujo de efectivo* (columnas: mes, acumulado del año y, en
+  diciembre, año anterior), *Flujo mensual* (anexo opcional con los meses en
+  columnas), *Cambios en el patrimonio* (del mes y acumulado), *Variaciones* y
+  *Variaciones del mes* (las balanzas cuenta por cuenta, con la línea a la que va
+  cada una) y *Verificaciones*. Las cifras son fórmulas que llevan a las hojas de
+  variaciones.
+- **PDF**: el flujo (vertical) y el patrimonio, cada uno con líneas de firma, y
+  el anexo por mes si se pidió. Opcional: "Preparado para" (banco, accionistas).
+- **JSON**: el comparativo del año siguiente.
 
-**Requisitos:** Python 3.12 con `openpyxl` (lo mismo que preventa).
+**Requisitos:** Python 3.12 con `openpyxl` y `reportlab` (el PDF).
 
-## Validación hecha (cierre 2025)
+## Validación hecha
 
-Con el `03` de 2025 más la columna de diciembre 2024 del libro hecho a mano, la
-herramienta reproduce **al céntimo** el flujo de efectivo (todas las líneas, el
-flujo neto, los saldos y la columna comparativa 2024) y el estado de cambios en
-el patrimonio de contabilidad. Además cruza bien contra el `01` (utilidad neta)
-y el `02` (efectivo y total patrimonio). El Excel se abrió en Excel: las fórmulas
-dan las mismas cifras y todas las diferencias dan 0. Ningún dato real quedó en
-el repo: las pruebas usan una empresa inventada.
+- Con los archivos de contabilidad de 2024 y 2025, la herramienta reproduce **al
+  céntimo** sus flujos de efectivo y estados de patrimonio de **2023, 2024 y
+  2025** (cada línea, flujo neto y saldos), y cruza con el `01` y el balance de
+  cada año. La balanza de diciembre 2024 exportada en 2024 coincide en las 477
+  cuentas con la que usó 2025: los años encadenan sin pegar nada a mano.
+- Con el formato NIIF, los totales siguen siendo los mismos; solo cambia la
+  agrupación y el impuesto pagado sale aparte.
+- El Excel recalculado en Excel no tiene celdas con error y todas sus
+  diferencias (51 en el cierre de diciembre 2025, incluidas las del anexo
+  mensual) dan 0. El cierre de cada mes cuadra con el efectivo de la balanza.
+- Ningún dato real quedó en el repo: las pruebas usan una empresa inventada.
 
-## Decisiones tomadas (cambiar solo con el OK de contabilidad)
+## Decisiones (respuestas de contabilidad, 2026-12-04)
 
-1. La hoja principal reproduce **el formato que ya usa contabilidad**, con sus
-   etiquetas y su agrupación. La versión NIIF va al lado, marcada como propuesta.
-2. Se usan **los totales de cada rubro** de la balanza (como hace contabilidad),
-   no la suma de subcuentas.
-3. La cuenta 02-02-01 (por pagar a largo plazo) se presenta como "Préstamos por
-   pagar", como en el flujo de contabilidad.
-4. La utilidad neta se toma tal cual sale de la balanza (ya incluye el impuesto
-   registrado).
-5. Sin redondeos: las cifras van con céntimos, para que todo cuadre exacto.
-6. El subtítulo del patrimonio dice "(Expresados en colones costarricenses)": el
-   del libro hecho a mano dice "sin céntimos", pero sus cifras llevan céntimos.
+1. **Formato NIIF para las PYMES, sección 7.** Operación, inversión y
+   financiamiento; el formato anterior de la plantilla de contabilidad ya no se
+   genera.
+2. **02-02-01 = préstamos con compañías relacionadas**, una sola línea en
+   financiamiento.
+3. **Impuesto sobre la renta:** el flujo parte del resultado antes de impuesto y
+   el ISR pagado va en su línea (NIIF 7.17): el gasto por ISR más la variación
+   del ISR por pagar y de los pagos parciales. Se revisa sola que el gasto sea el
+   30 % de la utilidad antes de gastos no deducibles (lo que explicó
+   contabilidad; 2023 a 2025 cuadran).
+4. **Depreciación = gasto del estado de resultados** (NIIF). Si la depreciación
+   acumulada se mueve distinto, hubo bajas o ventas de activos y se avisa
+   (pasó en 2023: bajas de mobiliario y otros equipos totalmente depreciados).
+5. **Excel y PDF.** El PDF lleva firmas (Elaborado / Revisado / Aprobado) y,
+   si se indica, para quién es.
+6. **Cierre del mes + acumulado del año**, igual todos los meses; en diciembre,
+   más el año anterior (respuesta de contabilidad, 2026-12-04).
+7. **Retención del 2 % del Estado en el ISR pagado:** es pago a cuenta del ISR
+   (art. 23 inc. g de la Ley del ISR) y se acredita en la D-101; en los datos se
+   ve: cada marzo baja junto con los pagos parciales y el ISR por pagar.
+8. **Efecto del tipo de cambio aparte (NIIF 7.13):** el diferencial cambiario se
+   registra solo contra los bancos en dólares (contabilidad), así que el
+   diferencial neto es el efecto sobre el efectivo.
+9. Se usan los totales de cada rubro de la balanza, sin redondeos.
 
-## Preguntas abiertas para contabilidad
+## Temas resueltos sin cargar a contabilidad
 
-- **Clasificación:** en su formato, cuentas por cobrar, inventario, proyectos y
-  gastos anticipados están bajo "inversión", y cuentas por pagar e impuestos
-  bajo "financiamiento". NIIF para las PYMES (sección 7) los pone en operación.
-  El flujo neto no cambia, pero los subtotales sí. ¿Cuál se entrega?
-- **02-02-01:** ¿préstamo o compañía relacionada? (su hoja de prueba lo pone
-  como relacionada).
-- **Impuesto sobre la renta:** el libro hecho a mano trae un cálculo aparte del
-  30 %. ¿El impuesto registrado es el definitivo o falta un asiento de cierre?
-- **Montos fuera de subcuentas:** en diciembre 2025 el reporte trae montos en
-  "Otros equipos" (01-02-01-008) y en "Impuestos por pagar" (02-01-04-001) que
-  no están en ninguna subcuenta. ¿Son cuentas nuevas que el reporte no lista?
-- **Tipo de cambio:** ¿hace falta mostrar aparte el efecto del tipo de cambio
-  sobre el efectivo en dólares? Requiere el detalle del diferencial cambiario.
-- **Nota:** el libro hecho a mano pone "Nota 12" en el saldo final del
-  patrimonio. ¿Se agrega? (cambia si se renumeran las notas).
-- ¿De qué sistema salen los reportes y puede exportar la balanza con saldo
-  inicial, débitos y créditos?
+- **Montos fuera de subcuentas** del 03 (aviso REVISAR): el resumen de balanza
+  del sistema muestra que son `01-02-01-008-999 CUENTA TRASPASO DE ACTIVOS
+  FIJOS` (compras de activos que al mes siguiente pasan a su cuenta; al
+  cierre de 2025 quedaba una compra de diciembre ahí) y `02-01-04-001-010 IVA POR INVERSION
+  SUJETO A PASIVO` (IVA). El 03 tiene filas fijas y no las lista; los cálculos
+  usan los totales de rubro, así que no cambia nada. Si algún día se agregan esas
+  filas al reporte, el aviso desaparece.
+
+## Opcional, para más adelante
+
+- **Préstamos recibidos y pagados por separado** (NIIF 7.10, presentación bruta):
+  hoy van por su variación neta. Solo haría falta si un banco o el auditor lo
+  piden: con el "Resumen de balance de comprobación" del sistema por el año
+  completo, en Excel.
+- Nombres de quienes firman en el perfil (`"firmas"`).
+
+## Impuestos de Costa Rica en el flujo
+
+| Cuenta | Qué es | Dónde va |
+|---|---|---|
+| ISR por pagar, pagos parciales (art. 22 LISR), retención 2 % del Estado (art. 23 inc. g LISR) | Impuesto sobre las utilidades de la empresa y sus pagos a cuenta | Impuesto sobre la renta pagado (NIIF 7.17) |
+| IVA ventas / IVA compras (13 % y tarifas reducidas), IVA por inversión del sujeto pasivo | IVA: la empresa lo cobra y lo acredita | Variación en impuestos por pagar / gastos anticipados (operación) |
+| Retención remesas al exterior, impuesto al salario de empleados | Retenciones que la empresa hace por cuenta de otros | Variación en impuestos por pagar (operación) |
+
+La tarifa general de renta de personas jurídicas es 30 %; empresas pequeñas
+(renta bruta bajo el umbral del decreto anual) pagan por tramos de 5 % a 20 %:
+la revisión del ISR de cada perfil lleva su propia `"tasa"`. Fuentes: Ley del
+Impuesto sobre la Renta (Ley 7092) arts. 22 y 23; Ley 9635 (IVA); guías de
+firmas (Deloitte, PwC, EY, KPMG) consultadas el 2026-12-04.
 
 ## Pensado para poder venderse más adelante
 
@@ -87,13 +122,16 @@ núcleo que **no depende de Claude, del plugin ni de Grupo Visión**:
 
 - Todo lo propio de la empresa vive en un **perfil JSON**
   (`perfiles/grupo-vision.json`): qué cuenta va a qué línea, etiquetas,
-  formatos de presentación y preguntas pendientes. Otra empresa = otro perfil,
-  y ese perfil **se propone solo** desde la balanza del cliente
-  (`eeff/proponer.py` + plantilla NIIF): dar de alta un cliente es confirmar
-  una tabla, no programar.
+  formato, revisiones (como la del 30 % del ISR). Otra empresa = otro perfil, y
+  ese perfil **se propone solo** desde la balanza del cliente
+  (`eeff/proponer.py` + `perfiles/plantilla-niif.json`): dar de alta un cliente
+  es confirmar una tabla, no programar.
 - La lectura de la balanza está aislada (`eeff/balanza.py`): otro sistema
   contable = otro lector que devuelva lo mismo.
-- El resultado sale como Excel **y** como JSON, así que una aplicación web
+- La presentación (`eeff/presentacion.py`) es una sola para la vista previa, el
+  Excel y el PDF; el PDF se arma sin Excel (reportlab), así que corre en un
+  servidor.
+- El resultado sale como Excel, PDF **y** JSON, así que una aplicación web
   podría usar el mismo núcleo sin cambios.
 - Es determinista y auditable: la IA solo guía el proceso y explica; nunca
   calcula cifras.
@@ -109,11 +147,14 @@ propiedad intelectual.
 python contabilidad/plugin-contabilidad/skills/estados-financieros/scripts/pruebas/test_eeff.py
 ```
 
-Empresa inventada (14 pruebas): flujo y patrimonio, cuenta sin clasificar
+Empresa inventada (20 pruebas): flujo y patrimonio, cuenta sin clasificar
 (frena), dividendos (avisa y cuadra), montos fuera de subcuentas, flujo dentro
 del mismo año, empresa nueva, comparativo calculado desde balanzas, la línea de
-comandos, propuesta de perfil (y que pida decidir lo desconocido), perfil
-inválido, Excel y JSON.
+comandos, ISR pagado aparte con subcuentas dentro de su rubro, depreciación
+desde el gasto con bajas, efecto del tipo de cambio, cierre del mes +
+acumulado (Excel, PDF, firmas y "preparado para"), que un mes cuya balanza
+anterior no cuadra frene, anexo mensual que suma el anual,
+propuesta de perfil (y que pida decidir lo desconocido), perfiles inválidos.
 
 ## Instalación
 
@@ -129,6 +170,7 @@ inválido, Excel y JSON.
   /plugin marketplace add "<ruta de la carpeta>"
   /plugin install contabilidad@contabilidad-grupo-vision
   ```
-  Necesita Python 3.12 con `openpyxl` (`python -m pip install --user openpyxl`).
+  Necesita Python 3.12 con `openpyxl` y `reportlab`
+  (`python -m pip install --user openpyxl reportlab`).
   Para actualizarla después de un commit: `python scripts/publicar-plugin-onedrive.py
   contabilidad --copiar` desde la raíz del repo.

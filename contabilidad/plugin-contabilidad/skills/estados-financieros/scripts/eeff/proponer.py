@@ -75,7 +75,7 @@ def destinos(perfil: dict) -> dict:
     """id -> qué es: línea del flujo, columna del patrimonio, efectivo o ninguna."""
     d = {"efectivo": "efectivo", "ninguna": "no asignar"}
     for l in perfil["lineas"]:
-        if tipo_linea(l) in ("cuentas", "activo_depreciable"):
+        if tipo_linea(l) in ("cuentas", "activo_depreciable", "impuesto_renta"):
             d[l["id"]] = f"línea: {l['etiqueta']}"
     for c in perfil["patrimonio"]["componentes"]:
         d[c["id"]] = f"patrimonio: {c['etiqueta']}"
@@ -176,6 +176,7 @@ def proponer(bal: Balanza, base: dict | None = None, nivel: int = 2, asignar: di
             comps[dest]["cuentas"].append(f["codigo"])
 
     if nuevo:
+        _impuesto_renta(perfil, bal)
         _podar(perfil)
         _depreciacion(perfil, bal)
     if not perfil["efectivo"]:
@@ -195,6 +196,8 @@ def _podar(perfil: dict) -> None:
         t = tipo_linea(l)
         if t in ("cuentas", "activo_depreciable") and not l["cuentas"]:
             continue
+        if t == "impuesto_renta" and not (l["cuentas"] and l.get("gasto")):
+            continue
         if t == "patrimonio" and l["id"] not in usadas:
             continue
         vivas.append(l)
@@ -208,14 +211,61 @@ def _podar(perfil: dict) -> None:
         f["secciones"] = [s for s in f["secciones"] if s["lineas"]]
 
 
+def _mas_altas(cands: list) -> list:
+    return [c for c in cands if not any(_ancestro(o, c) for o in cands)]
+
+
 def _depreciacion(perfil: dict, bal: Balanza) -> None:
+    """Gasto por depreciación (y amortización) del estado de resultados, por línea de activo.
+
+    Con gasto, el flujo usa el gasto (NIIF) y avisa si la depreciación acumulada se movió distinto
+    (bajas o ventas). Sin gasto identificable, usa la variación de la depreciación acumulada.
+    """
     dep = perfil["depreciacion"]
-    dep["dentro_de"] = [c for l in perfil["lineas"] if tipo_linea(l) == "activo_depreciable" for c in l["cuentas"]]
+    activos = [l for l in perfil["lineas"] if tipo_linea(l) == "activo_depreciable"]
+    dep["dentro_de"] = [c for l in activos for c in l["cuentas"]]
     resultados = perfil["clases"]["resultados"]
-    cands = [c for c, cta in bal.cuentas.items()
-             if c.split("-")[0] in resultados and "-" in c
-             and re.search(r"depreciac|amortizac", normalizar(cta.descripcion))]
-    dep["gasto"] = [c for c in cands if not any(_ancestro(o, c) for o in cands)]
+    cands = _mas_altas([c for c, cta in bal.cuentas.items()
+                        if c.split("-")[0] in resultados and "-" in c
+                        and re.search(r"depreciac|amortizac", normalizar(cta.descripcion))])
+    dep["gasto"] = cands
+    if not cands:
+        dep["modo"] = "variacion"
+        return
+    if len(activos) > 1:
+        intang = next((l for l in activos if l["id"] == "intangibles"), None)
+        for l in activos:
+            if l is intang:
+                l["gasto_depreciacion"] = [c for c in cands if "amortiz" in normalizar(bal.descripcion(c))]
+            else:
+                l["gasto_depreciacion"] = [c for c in cands if "amortiz" not in normalizar(bal.descripcion(c))]
+
+
+ISR = r"impuesto (sobre|de) (la )?renta|\bisr\b"
+ISR_NO = r"emplead|salari|retenc|dieta|remesa|diferid"
+# Pagos a cuenta del ISR (Costa Rica): pagos parciales (art. 22 LISR) y retención del 2 % del Estado (art. 23 g)
+ISR_ANTICIPO = r"pagos? parcial|anticipo.*renta|pago a cuenta|renta.*anticip|parciales.*(isr|renta)|retencion.*(gobierno|estado|2 ?%)"
+
+
+def _impuesto_renta(perfil: dict, bal: Balanza) -> None:
+    """NIIF 7.17: el ISR pagado va aparte. Busca el gasto por ISR y sus cuentas de balance
+    (ISR por pagar y pagos parciales); si no encuentra gasto y por pagar, la línea se quita."""
+    linea = next((l for l in perfil["lineas"] if tipo_linea(l) == "impuesto_renta"), None)
+    if not linea:
+        return
+    cl = perfil["clases"]
+    desc = {c: normalizar(cta.descripcion) for c, cta in bal.cuentas.items()}
+    gasto = _mas_altas([c for c, d in desc.items() if "-" in c and c.split("-")[0] in cl["resultados"]
+                        and re.search(ISR, d) and not re.search(ISR_NO, d)])
+    pasivo = _mas_altas([c for c, d in desc.items() if "-" in c and c.split("-")[0] == cl["pasivo"]
+                         and re.search(ISR, d) and not re.search(ISR_NO, d)])
+    activo = _mas_altas([c for c, d in desc.items() if "-" in c and c.split("-")[0] == cl["activo"]
+                         and re.search(ISR_ANTICIPO, d)])
+    if gasto and pasivo:
+        linea["gasto"] = gasto
+        linea["cuentas"] = pasivo + activo
+        res = next(l for l in perfil["lineas"] if tipo_linea(l) == "resultado")
+        res["etiqueta"] = "Resultado antes de impuesto sobre la renta"
 
 
 def slug(texto: str) -> str:

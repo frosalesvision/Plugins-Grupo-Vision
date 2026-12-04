@@ -1,44 +1,162 @@
 {
   "version": 1,
   "id": "",
-  "empresa": {"nombre": "", "subtitulo": ""},
+  "empresa": {
+    "nombre": "",
+    "subtitulo": ""
+  },
   "clases": {},
   "efectivo": [],
   "depreciacion": {
     "dentro_de": [],
-    "descripcion_contiene": ["depreciacion acum", "amortizacion acum", "dep. acum", "dep acum", "amort. acum", "amort acum"],
-    "gasto": []
+    "descripcion_contiene": [
+      "depreciacion acum",
+      "amortizacion acum",
+      "dep. acum",
+      "dep acum",
+      "amort. acum",
+      "amort acum"
+    ],
+    "gasto": [],
+    "modo": "gasto"
   },
   "lineas": [
-    {"id": "resultado", "etiqueta": "Resultado del período", "tipo": "resultado"},
-    {"id": "depreciacion", "etiqueta": "Depreciaciones y amortizaciones", "tipo": "depreciacion"},
-    {"id": "cxc", "etiqueta": "Variación en cuentas por cobrar", "cuentas": []},
-    {"id": "inventario", "etiqueta": "Variación en inventarios", "cuentas": []},
-    {"id": "proyectos", "etiqueta": "Variación en proyectos en proceso", "cuentas": []},
-    {"id": "anticipados", "etiqueta": "Variación en gastos pagados por anticipado", "cuentas": []},
-    {"id": "otros_activos", "etiqueta": "Variación en otros activos", "cuentas": []},
-    {"id": "cxp", "etiqueta": "Variación en cuentas por pagar", "cuentas": []},
-    {"id": "impuestos", "etiqueta": "Variación en impuestos por pagar", "cuentas": []},
-    {"id": "provisiones", "etiqueta": "Variación en provisiones", "cuentas": []},
-    {"id": "ppe", "etiqueta": "Adquisición neta de propiedad, planta y equipo", "tipo": "activo_depreciable", "cuentas": []},
-    {"id": "intangibles", "etiqueta": "Adquisición neta de activos intangibles", "tipo": "activo_depreciable", "cuentas": []},
-    {"id": "inversiones", "etiqueta": "Variación en inversiones", "cuentas": []},
-    {"id": "depositos", "etiqueta": "Depósitos en garantía", "cuentas": []},
-    {"id": "prestamos", "etiqueta": "Préstamos por pagar", "cuentas": []},
-    {"id": "relacionadas", "etiqueta": "Compañías relacionadas", "cuentas": []},
-    {"id": "aportes", "etiqueta": "Aportes de capital", "tipo": "patrimonio"},
-    {"id": "otros_patrimonio", "etiqueta": "Dividendos y otros movimientos de patrimonio", "tipo": "patrimonio"}
+    {
+      "id": "resultado",
+      "etiqueta": "Resultado del período",
+      "tipo": "resultado"
+    },
+    {
+      "id": "depreciacion",
+      "etiqueta": "Depreciaciones y amortizaciones",
+      "tipo": "depreciacion"
+    },
+    {
+      "id": "cxc",
+      "etiqueta": "Variación en cuentas por cobrar",
+      "cuentas": []
+    },
+    {
+      "id": "inventario",
+      "etiqueta": "Variación en inventarios",
+      "cuentas": []
+    },
+    {
+      "id": "proyectos",
+      "etiqueta": "Variación en proyectos en proceso",
+      "cuentas": []
+    },
+    {
+      "id": "anticipados",
+      "etiqueta": "Variación en gastos pagados por anticipado",
+      "cuentas": []
+    },
+    {
+      "id": "otros_activos",
+      "etiqueta": "Variación en otros activos",
+      "cuentas": []
+    },
+    {
+      "id": "cxp",
+      "etiqueta": "Variación en cuentas por pagar",
+      "cuentas": []
+    },
+    {
+      "id": "impuestos",
+      "etiqueta": "Variación en impuestos por pagar",
+      "cuentas": []
+    },
+    {
+      "id": "provisiones",
+      "etiqueta": "Variación en provisiones",
+      "cuentas": []
+    },
+    {
+      "id": "isr_pagado",
+      "etiqueta": "Impuesto sobre la renta pagado",
+      "tipo": "impuesto_renta",
+      "cuentas": [],
+      "gasto": []
+    },
+    {
+      "id": "ppe",
+      "etiqueta": "Adquisición neta de propiedad, planta y equipo",
+      "tipo": "activo_depreciable",
+      "cuentas": []
+    },
+    {
+      "id": "intangibles",
+      "etiqueta": "Adquisición neta de activos intangibles",
+      "tipo": "activo_depreciable",
+      "cuentas": []
+    },
+    {
+      "id": "inversiones",
+      "etiqueta": "Variación en inversiones",
+      "cuentas": []
+    },
+    {
+      "id": "depositos",
+      "etiqueta": "Depósitos en garantía",
+      "cuentas": []
+    },
+    {
+      "id": "prestamos",
+      "etiqueta": "Préstamos por pagar",
+      "cuentas": []
+    },
+    {
+      "id": "relacionadas",
+      "etiqueta": "Compañías relacionadas",
+      "cuentas": []
+    },
+    {
+      "id": "aportes",
+      "etiqueta": "Aportes de capital",
+      "tipo": "patrimonio"
+    },
+    {
+      "id": "otros_patrimonio",
+      "etiqueta": "Dividendos y otros movimientos de patrimonio",
+      "tipo": "patrimonio"
+    }
   ],
   "patrimonio": {
     "hoja": "Cambios en el patrimonio",
     "titulo": "Estado de Cambios en el Patrimonio",
     "subtitulo": "",
     "componentes": [
-      {"id": "capital", "etiqueta": "Capital social", "cuentas": [], "otros_en": "aportes"},
-      {"id": "aportes_adicionales", "etiqueta": "Aportes adicionales", "cuentas": [], "otros_en": "aportes"},
-      {"id": "reservas", "etiqueta": "Reservas", "cuentas": [], "otros_en": "otros_patrimonio"},
-      {"id": "otras_partidas", "etiqueta": "Otras partidas de patrimonio", "cuentas": [], "otros_en": "otros_patrimonio"},
-      {"id": "acumulados", "etiqueta": "Resultados acumulados", "cuentas": [], "otros_en": "otros_patrimonio", "recibe_traslado": true}
+      {
+        "id": "capital",
+        "etiqueta": "Capital social",
+        "cuentas": [],
+        "otros_en": "aportes"
+      },
+      {
+        "id": "aportes_adicionales",
+        "etiqueta": "Aportes adicionales",
+        "cuentas": [],
+        "otros_en": "aportes"
+      },
+      {
+        "id": "reservas",
+        "etiqueta": "Reservas",
+        "cuentas": [],
+        "otros_en": "otros_patrimonio"
+      },
+      {
+        "id": "otras_partidas",
+        "etiqueta": "Otras partidas de patrimonio",
+        "cuentas": [],
+        "otros_en": "otros_patrimonio"
+      },
+      {
+        "id": "acumulados",
+        "etiqueta": "Resultados acumulados",
+        "cuentas": [],
+        "otros_en": "otros_patrimonio",
+        "recibe_traslado": true
+      }
     ],
     "etiqueta_resultado": "Resultado del período",
     "filas": {
@@ -49,10 +167,23 @@
       "final": "Saldo al {fecha}"
     },
     "filas_otros": [
-      {"id": "aportes", "etiqueta": "Aportes de capital"},
-      {"id": "otros_patrimonio", "etiqueta": "Dividendos y otros movimientos"}
+      {
+        "id": "aportes",
+        "etiqueta": "Aportes de capital"
+      },
+      {
+        "id": "otros_patrimonio",
+        "etiqueta": "Dividendos y otros movimientos"
+      }
     ],
-    "orden_filas": ["inicial", "otros:aportes", "traslado", "resultado", "otros:otros_patrimonio", "final"]
+    "orden_filas": [
+      "inicial",
+      "otros:aportes",
+      "traslado",
+      "resultado",
+      "otros:otros_patrimonio",
+      "final"
+    ]
   },
   "formatos": [
     {
@@ -60,16 +191,52 @@
       "hoja": "Flujo de efectivo",
       "titulo": "Estado de Flujo de Efectivo",
       "secciones": [
-        {"titulo": "Flujos de efectivo por actividades de operación",
-         "lineas": ["resultado", "depreciacion", "cxc", "inventario", "proyectos", "anticipados", "otros_activos", "cxp", "impuestos", "provisiones"],
-         "subtotal": "Efectivo neto de actividades de operación"},
-        {"titulo": "Flujos de efectivo por actividades de inversión",
-         "lineas": ["ppe", "intangibles", "inversiones", "depositos"],
-         "subtotal": "Efectivo neto de actividades de inversión"},
-        {"titulo": "Flujos de efectivo por actividades de financiamiento",
-         "lineas": ["prestamos", "relacionadas", "aportes", "otros_patrimonio"],
-         "subtotal": "Efectivo neto de actividades de financiamiento"}
-      ]
+        {
+          "titulo": "Flujos de efectivo por actividades de operación",
+          "lineas": [
+            "resultado",
+            "depreciacion",
+            "cxc",
+            "inventario",
+            "proyectos",
+            "anticipados",
+            "otros_activos",
+            "cxp",
+            "impuestos",
+            "provisiones"
+          ],
+          "subtotal": "Efectivo generado por las operaciones"
+        },
+        {
+          "titulo": null,
+          "acumula": true,
+          "lineas": [
+            "isr_pagado"
+          ],
+          "subtotal": "Efectivo neto de actividades de operación"
+        },
+        {
+          "titulo": "Flujos de efectivo por actividades de inversión",
+          "lineas": [
+            "ppe",
+            "intangibles",
+            "inversiones",
+            "depositos"
+          ],
+          "subtotal": "Efectivo neto de actividades de inversión"
+        },
+        {
+          "titulo": "Flujos de efectivo por actividades de financiamiento",
+          "lineas": [
+            "prestamos",
+            "relacionadas",
+            "aportes",
+            "otros_patrimonio"
+          ],
+          "subtotal": "Efectivo neto de actividades de financiamiento"
+        }
+      ],
+      "nota": "Método indirecto, NIIF para las PYMES, sección 7."
     }
   ],
   "textos": {

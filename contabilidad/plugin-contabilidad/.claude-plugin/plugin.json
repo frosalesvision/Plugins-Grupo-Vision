@@ -1,7 +1,7 @@
 {
   "name": "contabilidad",
-  "version": "0.1.0",
-  "description": "Automatización de contabilidad de Grupo Visión: estado de flujo de efectivo y estado de cambios en el patrimonio a partir de la balanza de comprobación.",
+  "version": "0.3.0",
+  "description": "Automatización de contabilidad de Grupo Visión: estado de flujo de efectivo (NIIF para las PYMES) y estado de cambios en el patrimonio desde la balanza de comprobación, con el cierre del mes y el acumulado del año, en Excel y PDF.",
   "author": {
     "name": "Fabián Rosales",
     "email": "fabian7593@gmail.com"

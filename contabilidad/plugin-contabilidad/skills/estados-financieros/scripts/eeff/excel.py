@@ -5,11 +5,13 @@ Las cifras de los estados son FÓRMULAS que apuntan a la hoja "Variaciones"
 (la balanza anterior y la actual, cuenta por cuenta, con la línea a la que va
 cada una). Así contabilidad o el auditor pueden seguir cualquier número hasta
 la cuenta de donde sale, y si corrigen algo en "Variaciones" los estados se
-recalculan solos.
+recalculan solos. Con columna del mes, sus cifras salen de "Variaciones del
+mes" (cierre del mes anterior contra el del mes). La hoja "Flujo mensual" (si
+se pide) trae los meses en columnas, el total y su diferencia contra el
+acumulado.
 """
 from __future__ import annotations
 
-import calendar
 from datetime import datetime
 
 from openpyxl import Workbook
@@ -17,34 +19,32 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 from . import __version__
+from .presentacion import (MESES_CORTOS, bloques_patrimonio, columna, columnas_de, fecha_larga, filas_flujo)
 
 NUM = "#,##0.00;-#,##0.00"
 VAR = "Variaciones"
-MESES_ES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
-            "septiembre", "octubre", "noviembre", "diciembre"]
+VAR_MES = "Variaciones del mes"
 NEGRITA = Font(bold=True)
 TITULO = Font(bold=True, size=12)
 CURSIVA = Font(italic=True, color="555555")
 GRIS = PatternFill("solid", fgColor="F2F2F2")
 COLORES = {"ok": "C6EFCE", "aviso": "FFEB9C", "error": "FFC7CE", "nota": "E7E6E6"}
 ESTADOS = {"ok": "OK", "aviso": "REVISAR", "error": "ERROR", "nota": "NOTA"}
+COL_VAR = {"actual": "D", "anterior": "C", "variacion": "E"}
 
 
-def fecha_larga(anio, mes) -> str:
-    if not anio:
-        return "(fecha desconocida)"
-    mes = mes or 12
-    return f"{calendar.monthrange(anio, mes)[1]} de {MESES_ES[mes - 1]} de {anio}"
+def _q(hoja: str) -> str:
+    return f"'{hoja}'"
 
 
 def _suma_refs(col: str, filas: list, hoja: str | None = None, signo: str = "") -> str:
-    pref = f"{hoja}!" if hoja else ""
+    pref = f"{_q(hoja)}!" if hoja else ""
     if not filas:
         return "=0"
     return f"={signo}(" + "+".join(f"{pref}{col}{r}" for r in filas) + ")"
 
 
-def _encabezado(ws, res, titulo: str, extra: str | None = None) -> int:
+def _encabezado(ws, res, titulo: str, extra: str | None = None, preparado_para: str | None = None) -> int:
     p = res.perfil
     ws["A1"] = p["empresa"]["nombre"]
     ws["A1"].font = TITULO
@@ -53,133 +53,196 @@ def _encabezado(ws, res, titulo: str, extra: str | None = None) -> int:
     ws["A3"].font = NEGRITA
     ws["A4"] = p["textos"]["fecha"].format(fecha=fecha_larga(res.anio, res.mes))
     fila = 5
+    if preparado_para:
+        ws.cell(fila, 1, f"Preparado para: {preparado_para}")
+        fila += 1
     if extra:
         ws.cell(fila, 1, extra).font = CURSIVA
         fila += 1
     return fila + 1
 
 
-def _variaciones(ws, res) -> dict:
-    ws["A1"] = "Variaciones de la balanza de comprobación"
+def _variaciones(ws, res, hoja: str) -> dict:
+    ws["A1"] = "Variaciones de la balanza de comprobación" + (" (del mes)" if hoja == VAR_MES else "")
     ws["A1"].font = TITULO
     ws["A2"] = f"Saldo anterior: {res.origen_anterior}"
     ws["A3"] = f"Saldo actual: {res.origen_actual}"
-    enc = ["Código", "Descripción", "Saldo inicial (empresa nueva)" if res.empresa_nueva else f"Saldo {res.anio_anterior or 'anterior'}", f"Saldo {res.anio or 'actual'}",
-           "Variación", "Efecto en efectivo", "Línea"]
+    if res.empresa_nueva:
+        t_ant = "Saldo inicial (empresa nueva)"
+    elif res.mismo_anio:
+        t_ant = f"Saldo {MESES_CORTOS[(res.mes_anterior or 1) - 1]} {res.anio_anterior}"
+    else:
+        t_ant = f"Saldo {res.anio_anterior or 'anterior'}"
+    t_act = f"Saldo {MESES_CORTOS[(res.mes or 12) - 1]} {res.anio}" if res.mes and res.mes != 12 else f"Saldo {res.anio or 'actual'}"
+    enc = ["Código", "Descripción", t_ant, t_act, "Variación", "Efecto en efectivo", "Línea"]
     for i, t in enumerate(enc, 1):
         ws.cell(5, i, t).font = NEGRITA
-    fila_de: dict = {}
-    efectivo, r = [], 6
-    sinteticas = []
-    for f in res.variaciones:
-        if f.tipo in ("cuenta", "efectivo"):
-            ws.cell(r, 1, f.codigo)
-            ws.cell(r, 2, f.descripcion)
-            ws.cell(r, 3, f.anterior).number_format = NUM
-            ws.cell(r, 4, f.actual).number_format = NUM
-            ws.cell(r, 5, f"=D{r}-C{r}").number_format = NUM
-            if f.linea:
-                ws.cell(r, 6, f"=-E{r}").number_format = NUM
-                ws.cell(r, 7, f.linea)
-            if f.tipo == "efectivo":
-                ws.cell(r, 7, "(efectivo)")
-                efectivo.append(r)
-            fila_de[f.codigo] = r
-            r += 1
-        else:
-            sinteticas.append(f)
+    cuentas = [f for f in res.variaciones if f.tipo in ("cuenta", "efectivo")]
+    sinteticas = [f for f in res.variaciones if f.tipo == "sintetica"]
+    fila_de = {f.codigo: 6 + i for i, f in enumerate(cuentas)}
+    efectivo = []
+    for f in cuentas:
+        r = fila_de[f.codigo]
+        ws.cell(r, 1, f.codigo)
+        ws.cell(r, 2, f.descripcion)
+        ws.cell(r, 3, f.anterior).number_format = NUM
+        ws.cell(r, 4, f.actual).number_format = NUM
+        ws.cell(r, 5, f"=D{r}-C{r}").number_format = NUM
+        if f.tipo == "efectivo":
+            ws.cell(r, 7, "(efectivo)")
+            efectivo.append(r)
+        elif f.linea:
+            # el rubro menos las subcuentas que van a otra línea
+            ws.cell(r, 6, f"=-E{r}" + "".join(f"+E{fila_de[h]}" for h in f.resta if h in fila_de)).number_format = NUM
+            ws.cell(r, 7, f.linea)
+    r = 6 + len(cuentas) + 1
+    ws.cell(r, 1, "Partidas que no son cuentas de balance (no son efectivo):").font = NEGRITA
     r += 1
-    ws.cell(r, 1, "Ajustes que no son cuentas (no son efectivo):").font = NEGRITA
-    r += 1
-    fila_sint = {}
+    fila_resultado = None
     for f in sinteticas:
         refs = [fila_de[c] for c in f.refs if c in fila_de]
-        if f.tipo == "resultado":  # dentro del mismo año: solo lo que cambió el acumulado
-            formula = _suma_refs("E" if res.mismo_anio else "D", refs, signo="-")
-        elif f.tipo == "traslado":
-            formula = _suma_refs("C", refs)
-        else:  # ajuste_depreciacion: devuelve la depreciación que ya estaba en la variación del activo
-            formula = _suma_refs("E", refs)
         ws.cell(r, 1, f.codigo).font = CURSIVA
         ws.cell(r, 2, f.descripcion).font = CURSIVA
-        ws.cell(r, 6, formula).number_format = NUM
+        ws.cell(r, 6, _suma_refs(COL_VAR[f.columna], refs, signo="-" if f.signo < 0 else "")).number_format = NUM
         ws.cell(r, 7, f.linea)
         for c in range(1, 8):
             ws.cell(r, c).fill = GRIS
-        fila_sint[f.tipo] = r
+        if f.codigo == "(resultado)" and fila_resultado is None:
+            fila_resultado = r
         r += 1
     ws.column_dimensions["A"].width = 18
-    ws.column_dimensions["B"].width = 50
+    ws.column_dimensions["B"].width = 60
     for c in "CDEF":
         ws.column_dimensions[c].width = 18
-    ws.column_dimensions["G"].width = 16
+    ws.column_dimensions["G"].width = 22
     ws.freeze_panes = "C6"
-    return {"fila": fila_de, "efectivo": efectivo, "resultado": fila_sint.get("resultado"),
+    return {"hoja": hoja, "fila": fila_de, "efectivo": efectivo, "resultado": fila_resultado,
             "clases_resultado": [fila_de[c] for c in res.perfil["clases"]["resultados"] if c in fila_de]}
 
 
-def _flujo(ws, res, formato: dict, vr: dict) -> None:
-    p = res.perfil
-    t = p["textos"]
-    comp = res.comparativo
-    r = _encabezado(ws, res, formato["titulo"], formato.get("nota"))
-    ws.cell(r, 3, str(res.anio or "")).font = NEGRITA
-    if comp:
-        ws.cell(r, 4, str(comp["anio"])).font = NEGRITA
+def _flujo(ws, res, formato: dict, vrs: dict, preparado_para: str | None) -> tuple:
+    """Devuelve ({índice de fila de presentación: fila de Excel}, letra de la columna del acumulado)."""
+    cols = columnas_de(res)
+    filas = filas_flujo(res.perfil, formato, cols)
+    r = _encabezado(ws, res, formato["titulo"], formato.get("nota"), preparado_para)
+    letras = [get_column_letter(3 + j) for j in range(len(cols))]
+    for j, c in enumerate(cols):
+        ws[f"{letras[j]}{r}"] = c["titulo"]
+        ws[f"{letras[j]}{r}"].font = NEGRITA
+        ws[f"{letras[j]}{r}"].alignment = Alignment(horizontal="right")
     r += 1
-    etiquetas = {l["id"]: l["etiqueta"] for l in p["lineas"]}
-    etiquetas.update(formato.get("etiquetas", {}))
-    subtotales = []
-    for s in formato["secciones"]:
-        if s.get("titulo"):
-            ws.cell(r, 1, s["titulo"]).font = NEGRITA
+    fila_xl = {}
+    for i, f in enumerate(filas):
+        k = f["k"]
+        if k in ("neto", "balanza"):
             r += 1
-        primera = r
-        for lid in s["lineas"]:
-            ws.cell(r, 1, etiquetas[lid])
-            ws.cell(r, 3, f'=SUMIFS({VAR}!$F:$F,{VAR}!$G:$G,"{lid}")').number_format = NUM
-            if comp:
-                ws.cell(r, 4, comp["lineas"].get(lid, 0.0)).number_format = NUM
+        fila_xl[i] = r
+        ws.cell(r, 1, f["texto"])
+        if k != "titulo":
+            for j, L in enumerate(letras):
+                vr = vrs.get(cols[j]["fuente"])
+                celda = ws[f"{L}{r}"]
+                if k in ("linea", "efecto"):
+                    celda.value = (f'=SUMIFS({_q(vr["hoja"])}!$F:$F,{_q(vr["hoja"])}!$G:$G,"{f["id"]}")'
+                                   if vr else f["vals"][j])
+                elif k in ("subtotal", "neto", "final"):
+                    celda.value = "=" + "+".join(f"{L}{fila_xl[x]}" for x in f["suma"])
+                elif k == "inicial":
+                    celda.value = _suma_refs("C", vr["efectivo"], vr["hoja"]) if vr else f["vals"][j]
+                elif k == "balanza":
+                    celda.value = _suma_refs("D", vr["efectivo"], vr["hoja"]) if vr else f["vals"][j]
+                elif k == "diferencia":
+                    a, b = f["ref"]
+                    celda.value = f"={L}{fila_xl[a]}-{L}{fila_xl[b]}"
+                celda.number_format = NUM
+        if k in ("titulo", "subtotal", "neto", "final"):
+            for L in ["A"] + letras:
+                ws[f"{L}{r}"].font = NEGRITA
+        if k in ("balanza", "diferencia"):
+            for L in ["A"] + letras:
+                ws[f"{L}{r}"].font = CURSIVA
+        r += 1
+        if k == "subtotal":
             r += 1
-        ws.cell(r, 1, s["subtotal"]).font = NEGRITA
-        for col in ("C", "D") if comp else ("C",):
-            c = ws[f"{col}{r}"]
-            c.value = f"=SUM({col}{primera}:{col}{r - 1})"
-            c.number_format, c.font = NUM, NEGRITA
-        subtotales.append(r)
-        r += 2
-    cols = ("C", "D") if comp else ("C",)
-    fila_neto, fila_ini, fila_fin, fila_bal, fila_dif = r, r + 1, r + 2, r + 4, r + 5
-    for fila, texto in ((fila_neto, t["flujo_neto"]), (fila_ini, t["saldo_inicial"]), (fila_fin, t["saldo_final"]),
-                        (fila_bal, t["segun_balanza"]), (fila_dif, t["diferencia"])):
-        ws.cell(fila, 1, texto).font = NEGRITA if fila in (fila_neto, fila_fin) else Font()
-    for col in cols:
-        ws[f"{col}{fila_neto}"] = "=" + "+".join(f"{col}{s}" for s in subtotales)
-        ws[f"{col}{fila_fin}"] = f"={col}{fila_neto}+{col}{fila_ini}"
-        ws[f"{col}{fila_dif}"] = f"={col}{fila_fin}-{col}{fila_bal}"
-    ws[f"C{fila_ini}"] = _suma_refs("C", vr["efectivo"], VAR)
-    ws[f"C{fila_bal}"] = _suma_refs("D", vr["efectivo"], VAR)
-    if comp:
-        ws[f"D{fila_ini}"] = comp["efectivo_inicial"]
-        ws[f"D{fila_bal}"] = comp["efectivo_final"]
-    for fila in (fila_neto, fila_ini, fila_fin, fila_bal, fila_dif):
-        for col in cols:
-            ws[f"{col}{fila}"].number_format = NUM
-            if fila in (fila_neto, fila_fin):
-                ws[f"{col}{fila}"].font = NEGRITA
-    for fila in (fila_bal, fila_dif):
-        for col in "ACD":
-            ws[f"{col}{fila}"].font = CURSIVA
-    ws.column_dimensions["A"].width = 58
+    ws.column_dimensions["A"].width = 60
     ws.column_dimensions["B"].width = 2
-    ws.column_dimensions["C"].width = 20
-    ws.column_dimensions["D"].width = 20
+    for L in letras:
+        ws.column_dimensions[L].width = 20
+    letra_acum = next(letras[j] for j, c in enumerate(cols) if c["fuente"] == "acumulado")
+    return fila_xl, letra_acum
 
 
-def _patrimonio(ws, res, vr: dict) -> None:
+def _flujo_mensual(ws, res, formato: dict, mensual: list, hoja_anual: str, fila_anual: dict, letra_anual: str) -> None:
+    cols = [columna(MESES_CORTOS[(m.mes or 1) - 1], m.lineas, m.efectivo_inicial, m.efectivo_final) for m in mensual]
+    filas = filas_flujo(res.perfil, formato, cols)
+    r = _encabezado(ws, res, formato["titulo"] + " — por mes",
+                    "Cada mes contra el cierre del mes anterior (enero contra el cierre del año anterior). "
+                    "La columna Total debe dar lo mismo que el acumulado del año.")
+    n = len(cols)
+    letras = [get_column_letter(2 + j) for j in range(n)]
+    L_tot, L_anual, L_dif = (get_column_letter(2 + n + k) for k in range(3))
+    for j, c in enumerate(cols):
+        ws[f"{letras[j]}{r}"] = c["titulo"]
+    ws[f"{L_tot}{r}"], ws[f"{L_anual}{r}"], ws[f"{L_dif}{r}"] = "Total", "Acumulado", "Diferencia"
+    for L in letras + [L_tot, L_anual, L_dif]:
+        ws[f"{L}{r}"].font = NEGRITA
+        ws[f"{L}{r}"].alignment = Alignment(horizontal="right")
+    r += 1
+    fila_xl = {}
+    ref_anual = f"{_q(hoja_anual)}!{letra_anual}"
+    for i, f in enumerate(filas):
+        k = f["k"]
+        if k in ("neto", "balanza"):
+            r += 1
+        fila_xl[i] = r
+        ws.cell(r, 1, f["texto"])
+        if k != "titulo":
+            for j, L in enumerate(letras):
+                c = ws[f"{L}{r}"]
+                if k in ("subtotal", "neto", "final"):
+                    c.value = "=" + "+".join(f"{L}{fila_xl[x]}" for x in f["suma"])
+                elif k == "diferencia":
+                    a, b = f["ref"]
+                    c.value = f"={L}{fila_xl[a]}-{L}{fila_xl[b]}"
+                else:
+                    c.value = f["vals"][j]
+                c.number_format = NUM
+            tot = ws[f"{L_tot}{r}"]
+            if k in ("linea", "efecto", "subtotal", "neto"):
+                tot.value = f"=SUM({letras[0]}{r}:{letras[-1]}{r})"
+            elif k == "inicial":
+                tot.value = f"={letras[0]}{r}"
+            elif k == "final":
+                tot.value = "=" + "+".join(f"{L_tot}{fila_xl[x]}" for x in f["suma"])
+            elif k == "balanza":
+                tot.value = f"={letras[-1]}{r}"
+            elif k == "diferencia":
+                a, b = f["ref"]
+                tot.value = f"={L_tot}{fila_xl[a]}-{L_tot}{fila_xl[b]}"
+            tot.number_format = NUM
+            tot.font = NEGRITA
+            if k in ("linea", "efecto", "subtotal", "neto", "inicial", "final") and i in fila_anual:
+                ws[f"{L_anual}{r}"] = f"={ref_anual}{fila_anual[i]}"
+                ws[f"{L_dif}{r}"] = f"={L_tot}{r}-{L_anual}{r}"
+                ws[f"{L_anual}{r}"].number_format = NUM
+                ws[f"{L_dif}{r}"].number_format = NUM
+                ws[f"{L_dif}{r}"].font = CURSIVA
+        if k in ("titulo", "subtotal", "neto", "final"):
+            ws.cell(r, 1).font = NEGRITA
+        r += 1
+        if k == "subtotal":
+            r += 1
+    ws.column_dimensions["A"].width = 52
+    for L in letras + [L_tot, L_anual, L_dif]:
+        ws.column_dimensions[L].width = 16
+    ws.freeze_panes = "B8"
+
+
+def _tabla_patrimonio(ws, res, vr: dict, r0: int) -> int:
+    """Escribe una tabla de cambios en el patrimonio desde la fila r0; devuelve la siguiente fila libre."""
     p = res.perfil
     pc = p["patrimonio"]
-    r0 = _encabezado(ws, res, pc["titulo"], pc.get("subtitulo"))
+    hoja = vr["hoja"]
     comps = pc["componentes"]
     col_c = {c["id"]: get_column_letter(2 + i) for i, c in enumerate(comps)}
     col_res = get_column_letter(2 + len(comps))
@@ -192,6 +255,7 @@ def _patrimonio(ws, res, vr: dict) -> None:
     for col in list(col_c.values()) + [col_res, col_tot]:
         ws[f"{col}{r0}"].font = NEGRITA
         ws[f"{col}{r0}"].alignment = Alignment(wrap_text=True, horizontal="center")
+    ws.row_dimensions[r0].height = 30
 
     orden = pc["orden_filas"]
     fila = {clave: r0 + 1 + i for i, clave in enumerate(orden)}
@@ -209,7 +273,7 @@ def _patrimonio(ws, res, vr: dict) -> None:
         for c in comps:
             col = col_c[c["id"]]
             if clave == "inicial":
-                v = _suma_refs("C", refs(c), VAR, "-")
+                v = _suma_refs("C", refs(c), hoja, "-")
             elif clave == "traslado":
                 v = f"={col_res}{ri}" if c.get("recibe_traslado") and not res.mismo_anio else 0
             elif clave.startswith("otros:"):
@@ -220,11 +284,11 @@ def _patrimonio(ws, res, vr: dict) -> None:
                 v = f"=SUM({col}{ri}:{col}{rr - 1})"
             ws[f"{col}{rr}"] = v
         if clave == "inicial":
-            vres = _suma_refs("C", vr["clases_resultado"], VAR, "-")
+            vres = _suma_refs("C", vr["clases_resultado"], hoja, "-")
         elif clave == "traslado":
             vres = 0 if res.mismo_anio else f"=-{col_res}{ri}"
         elif clave == "resultado":
-            vres = f"={VAR}!F{vr['resultado']}"
+            vres = f"={_q(hoja)}!F{vr['resultado']}"
         elif clave == "final":
             vres = f"=SUM({col_res}{ri}:{col_res}{rr - 1})"
         else:
@@ -239,9 +303,9 @@ def _patrimonio(ws, res, vr: dict) -> None:
     ws.cell(fila_dif, 1, p["textos"]["diferencia"]).font = CURSIVA
     for c in comps:
         col = col_c[c["id"]]
-        ws[f"{col}{fila_bal}"] = _suma_refs("D", refs(c), VAR, "-")
+        ws[f"{col}{fila_bal}"] = _suma_refs("D", refs(c), hoja, "-")
         ws[f"{col}{fila_dif}"] = f"={col}{fila[orden[-1]]}-{col}{fila_bal}"
-    ws[f"{col_res}{fila_bal}"] = f"={VAR}!F{vr['resultado']}"
+    ws[f"{col_res}{fila_bal}"] = _suma_refs("D", vr["clases_resultado"], hoja, "-")
     ws[f"{col_res}{fila_dif}"] = f"={col_res}{fila[orden[-1]]}-{col_res}{fila_bal}"
     for rr in (fila_bal, fila_dif):
         ws[f"{col_tot}{rr}"] = f"=SUM({col_c[comps[0]['id']]}{rr}:{col_res}{rr})"
@@ -253,7 +317,17 @@ def _patrimonio(ws, res, vr: dict) -> None:
     ws.column_dimensions["A"].width = 48
     for col in list(col_c.values()) + [col_res, col_tot]:
         ws.column_dimensions[col].width = 19
-    ws.row_dimensions[r0].height = 30
+    return fila_dif + 2
+
+
+def _patrimonio(ws, res, vrs: dict, preparado_para: str | None) -> None:
+    pc = res.perfil["patrimonio"]
+    r = _encabezado(ws, res, pc["titulo"], pc.get("subtitulo"), preparado_para)
+    for titulo, rb in bloques_patrimonio(res):
+        if titulo:
+            ws.cell(r, 1, titulo).font = NEGRITA
+            r += 1
+        r = _tabla_patrimonio(ws, rb, vrs["mes" if rb is res.del_mes else "acumulado"], r)
 
 
 def _verificaciones(ws, res) -> None:
@@ -272,6 +346,7 @@ def _verificaciones(ws, res) -> None:
     r += 1
     datos = [("Generado", datetime.now().strftime("%Y-%m-%d %H:%M")),
              ("Balanza actual", res.origen_actual), ("Balanza anterior", res.origen_anterior),
+             ("Mes", res.del_mes.origen_anterior if res.del_mes is not None else "(sin columna del mes)"),
              ("Comparativo", res.comparativo["origen"] if res.comparativo else "(sin comparativo)"),
              ("Perfil", res.perfil.get("id", "")), ("Núcleo eeff", __version__)]
     for k, v in datos:
@@ -283,16 +358,27 @@ def _verificaciones(ws, res) -> None:
     ws.column_dimensions["C"].width = 110
 
 
-def escribir_excel(res, ruta) -> None:
+def escribir_excel(res, ruta, mensual: list | None = None, preparado_para: str | None = None) -> None:
     p = res.perfil
     wb = Workbook()
     wb.remove(wb.active)
-    vr = _variaciones(wb.create_sheet(VAR), res)
+    vrs = {"acumulado": _variaciones(wb.create_sheet(VAR), res, VAR)}
+    if res.del_mes is not None:
+        vrs["mes"] = _variaciones(wb.create_sheet(VAR_MES), res.del_mes, VAR_MES)
+    principal = p["formatos"][0]
+    filas_anual, letra_anual = {}, "C"
     for f in p["formatos"]:
-        _flujo(wb.create_sheet(f["hoja"]), res, f, vr)
-    _patrimonio(wb.create_sheet(p["patrimonio"]["hoja"]), res, vr)
+        fx, letra = _flujo(wb.create_sheet(f["hoja"]), res, f, vrs, preparado_para)
+        if f is principal:
+            filas_anual, letra_anual = fx, letra
+    orden = [f["hoja"] for f in p["formatos"]]
+    if mensual:
+        hoja_m = "Flujo mensual"
+        _flujo_mensual(wb.create_sheet(hoja_m), res, principal, mensual, principal["hoja"], filas_anual, letra_anual)
+        orden.append(hoja_m)
+    _patrimonio(wb.create_sheet(p["patrimonio"]["hoja"]), res, vrs, preparado_para)
     _verificaciones(wb.create_sheet("Verificaciones"), res)
-    orden = [f["hoja"] for f in p["formatos"]] + [p["patrimonio"]["hoja"], VAR, "Verificaciones"]
+    orden += [p["patrimonio"]["hoja"], VAR] + ([VAR_MES] if res.del_mes is not None else []) + ["Verificaciones"]
     wb._sheets = [wb[n] for n in orden]
     wb.active = 0
     wb.calculation.fullCalcOnLoad = True

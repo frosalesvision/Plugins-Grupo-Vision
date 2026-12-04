@@ -14,6 +14,7 @@ from .calculo import TOL, Verificacion
 def _dato(res, nombre: str) -> float:
     return {
         "resultado_periodo": res.resultado_periodo,
+        "resultado_neto": res.resultado_periodo,
         "efectivo_final": res.efectivo_final,
         "patrimonio_final": res.patrimonio["total_final"],
     }[nombre]

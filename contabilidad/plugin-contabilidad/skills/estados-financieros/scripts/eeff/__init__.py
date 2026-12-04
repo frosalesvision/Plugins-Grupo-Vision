@@ -10,4 +10,4 @@ empresa en particular (todo lo propio de la empresa está en el perfil). Lo
 usa el skill `estados-financieros` y lo podría usar mañana una aplicación web.
 Única dependencia externa: openpyxl.
 """
-__version__ = "0.1.0"
+__version__ = "0.3.0"

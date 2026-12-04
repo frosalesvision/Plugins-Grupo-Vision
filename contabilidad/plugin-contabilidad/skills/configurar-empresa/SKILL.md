@@ -45,6 +45,21 @@ Mostrarle a la persona una tabla con eso, en este orden:
 
 El formato del flujo es el de NIIF para las PYMES, sección 7 (operación,
 inversión, financiamiento). Las líneas que no tienen cuentas no aparecen.
+Además busca solo:
+- las cuentas del **impuesto sobre la renta** (gasto, ISR por pagar y pagos
+  parciales): si las encuentra, el flujo parte del resultado antes de impuesto
+  y muestra el ISR pagado aparte (NIIF 7.17). Confirmarlas con contabilidad; la
+  revisión del porcentaje (ej. 30 %) se agrega a mano en el perfil (`"tasa"`);
+- el **gasto por depreciación** del estado de resultados: el flujo usa ese gasto
+  y avisa si hubo bajas de activos. Si no lo encuentra, usa la variación de la
+  depreciación acumulada.
+
+En Costa Rica, junto al ISR por pagar busca también los pagos parciales y la
+retención del 2 % del Estado (son pagos a cuenta del ISR). El **efecto del tipo
+de cambio** no se propone solo: depende de cómo registre la empresa el
+diferencial cambiario. Si lo registra solo contra los bancos en moneda
+extranjera (como Grupo Visión), se agregan a mano dos líneas como las de
+`perfiles/grupo-vision.json` (`ajuste_tipo_cambio` y `efecto_tipo_cambio`).
 
 ## Paso 2. Corregir y escribir
 

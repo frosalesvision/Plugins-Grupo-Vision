@@ -1,27 +1,32 @@
 # -*- coding: utf-8 -*-
 """Genera el estado de flujo de efectivo y el de cambios en el patrimonio.
 
-Uso típico (primer año, con el libro que contabilidad armó a mano el año
-anterior como fuente del cierre anterior y de la columna comparativa):
+Año normal (lo de siempre desde 2026):
 
     python -I generar_estados.py --perfil ../perfiles/grupo-vision.json ^
-        --balanza "03 BALANCE DE COMPROBACION.xlsx" ^
-        --anterior "ESTADO FLUJO DE EFECTIVO 2025.xlsx" --anterior-hoja VARIACIONES --anterior-columna O ^
-        --comparativo-libro "ESTADO FLUJO DE EFECTIVO 2025.xlsx" ^
-        --estado-resultados "01 ... Estado Resultado.xlsx" --balance "02 BALANCE SITUACION.xlsx" ^
-        --salida "C:\\...\\carpeta de salida" --vista-previa
+        --balanza "<03 del año>" --anterior "<03 del año anterior>" ^
+        --comparativo "<flujo-efectivo-<año anterior>.json>" ^
+        --estado-resultados "<01>" --balance "<02>" --mensual --salida "<carpeta>" --vista-previa
 
-Años siguientes: --anterior = la balanza (03) del año anterior (toma diciembre)
-y --comparativo = el JSON que dejó la corrida del año anterior.
+Grupo Visión 2025 (primer año): --anterior = el 03 de 2024 y el comparativo se
+calcula con el cierre de 2023, que está en el libro de flujo 2024 de
+contabilidad: --comparativo-balanza "<libro 2024>" --comparativo-balanza-hoja
+VARIACIONES --comparativo-balanza-columna O.
 
 Empresa nueva (primer período): --sin-anterior, sin comparativo.
 Cliente nuevo con historia y sin JSON: --anterior = balanza del cierre anterior
 y --comparativo-balanza = balanza del cierre de hace dos años (o
 --comparativo-primer-anio si el año anterior fue el primero de la empresa).
 
+Cierre del mes + acumulado (lo que pidió contabilidad): si la balanza trae
+columnas de meses, los estados salen con la columna del último mes con saldos
+(o el de --mes) y la del acumulado del año; en diciembre, además, el año
+anterior. --mensual agrega el anexo con todos los meses en columnas (cada mes
+contra el anterior); su total tiene que dar el acumulado.
+
 --vista-previa solo muestra el resumen y no escribe nada. Sin esa opción
-escribe el Excel y el JSON en --salida, sin pisar archivos que ya existan.
-Nunca modifica los archivos de entrada.
+escribe el Excel, el PDF (salvo --sin-pdf) y el JSON en --salida, sin pisar
+archivos que ya existan. Nunca modifica los archivos de entrada.
 
 Salida: 0 = listo; 2 = hay errores en las verificaciones (no se escribe nada);
 1 = no se pudo leer algún archivo o el perfil.
@@ -32,12 +37,14 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-from eeff.balanza import ErrorBalanza, balanza_vacia, leer_balanza  # noqa: E402
-from eeff.calculo import Verificacion, calcular  # noqa: E402
+from eeff.balanza import ErrorBalanza, balanza_vacia, leer_balanza, leer_meses  # noqa: E402
+from eeff.calculo import TOL, Verificacion, calcular, calcular_mensual  # noqa: E402
 from eeff.comparativo import guardar_json, importar_de_libro, leer_json  # noqa: E402
 from eeff.cruce import cruzar  # noqa: E402
 from eeff.excel import escribir_excel  # noqa: E402
 from eeff.perfil import ErrorPerfil, cargar_perfil  # noqa: E402
+from eeff.presentacion import (MESES_CORTOS, bloques_patrimonio, columna, columnas_de, filas_flujo,  # noqa: E402
+                               filas_patrimonio)
 
 MARCA = {"ok": "[OK]     ", "aviso": "[REVISAR]", "error": "[ERROR]  ", "nota": "[NOTA]   "}
 
@@ -56,57 +63,46 @@ def libre(ruta: pathlib.Path) -> pathlib.Path:
 
 def imprimir(res) -> None:
     p = res.perfil
-    comp = res.comparativo
     f = p["formatos"][0]
-    etiquetas = {l["id"]: l["etiqueta"] for l in p["lineas"]}
-    etiquetas.update(f.get("etiquetas", {}))
+    cols = columnas_de(res)
     ancho = 58
-    cab = f"{'':{ancho}} {res.anio or 'actual':>18}"
-    if comp:
-        cab += f" {comp['anio']:>18}"
     print(f"\n{p['empresa']['nombre']} - {f['titulo']} ({f['hoja']})")
-    print(cab)
-    for s in f["secciones"]:
-        if s.get("titulo"):
-            print(s["titulo"])
-        for lid in s["lineas"]:
-            linea = f"  {etiquetas[lid]:{ancho - 2}} {res.lineas[lid]:>18,.2f}"
-            if comp:
-                linea += f" {comp['lineas'].get(lid, 0.0):>18,.2f}"
-            print(linea)
-        sub = sum(res.lineas[l] for l in s["lineas"])
-        linea = f"{s['subtotal']:{ancho}} {sub:>18,.2f}"
-        if comp:
-            linea += f" {sum(comp['lineas'].get(l, 0.0) for l in s['lineas']):>18,.2f}"
-        print(linea + "\n")
-    t = p["textos"]
-    filas = [(t["flujo_neto"], res.flujo_neto, comp and comp["flujo_neto"]),
-             (t["saldo_inicial"], res.efectivo_inicial, comp and comp["efectivo_inicial"]),
-             (t["saldo_final"], res.efectivo_inicial + res.flujo_neto, comp and comp["efectivo_final"]),
-             (t["segun_balanza"], res.efectivo_final, None)]
-    for texto, v, vc in filas:
-        linea = f"{texto:{ancho}} {v:>18,.2f}"
-        if comp and vc is not None:
-            linea += f" {vc:>18,.2f}"
-        print(linea)
+    print(f"{'':{ancho}}" + "".join(f" {c['titulo']:>18}" for c in cols))
+    for fila in filas_flujo(p, f, cols):
+        k = fila["k"]
+        if k == "titulo":
+            print(fila["texto"])
+            continue
+        texto = ("  " + fila["texto"]) if k == "linea" else fila["texto"]
+        vals = fila["vals"] if k != "diferencia" else fila["vals"][:1]
+        print(f"{texto[:ancho]:{ancho}}" + "".join(f" {v:>18,.2f}" for v in vals))
+        if k == "subtotal":
+            print()
 
-    pt = res.patrimonio
     print(f"\n{p['patrimonio']['titulo']}")
-    print(f"{'':30}" + "".join(f"{c['etiqueta'][:16]:>18}" for c in pt["componentes"])
-          + f"{'Resultado':>18}{'TOTAL':>18}")
-    filas_p = [("Saldo inicial", pt["inicial"], pt["resultado"]["inicial"]),
-               ("Traslado", pt["traslado"], pt["resultado"]["traslado"]),
-               ("Resultado del periodo", {}, pt["resultado"]["periodo"])]
-    filas_p += [(fo["etiqueta"][:28], pt["otros"][fo["id"]], 0.0) for fo in p["patrimonio"]["filas_otros"]]
-    filas_p += [("Saldo final", pt["final"], pt["resultado"]["final"])]
-    for nombre, valores, vres in filas_p:
-        tot = sum(valores.values()) + vres
-        print(f"{nombre:30}" + "".join(f"{valores.get(c['id'], 0.0):>18,.2f}" for c in pt["componentes"])
-              + f"{vres:>18,.2f}{tot:>18,.2f}")
+    for titulo, rb in bloques_patrimonio(res):
+        enc, filas = filas_patrimonio(rb)
+        if titulo:
+            print(titulo)
+        print(f"{'':40}" + "".join(f"{e[:16]:>18}" for e in enc))
+        for texto, vals, total, _ in filas:
+            print(f"{texto[:39]:40}" + "".join(f"{v:>18,.2f}" for v in vals) + f"{total:>18,.2f}")
 
     print("\nVerificaciones:")
     for v in res.verificaciones:
         print(f"  {MARCA[v.nivel]} {v.nombre}: {v.detalle}")
+
+
+def imprimir_mensual(res, mensual) -> None:
+    p = res.perfil
+    f = p["formatos"][0]
+    cols = [columna(MESES_CORTOS[(m.mes or 1) - 1], m.lineas, m.efectivo_inicial, m.efectivo_final) for m in mensual]
+    print(f"\nFlujo por mes (en miles):")
+    print(f"{'':44}" + "".join(f"{c['titulo']:>10}" for c in cols) + f"{'Total':>12}")
+    for fila in filas_flujo(p, f, cols):
+        if fila["k"] in ("subtotal", "neto", "efecto", "final"):
+            total = sum(fila["vals"]) if fila["k"] != "final" else fila["vals"][-1]
+            print(f"{fila['texto'][:43]:44}" + "".join(f"{v / 1000:>10,.0f}" for v in fila["vals"]) + f"{total / 1000:>12,.0f}")
 
 
 def main() -> int:
@@ -119,7 +115,7 @@ def main() -> int:
     ap.add_argument("--perfil", required=True)
     ap.add_argument("--balanza", required=True, help="Balanza de comprobación del período (ej. 03 BALANCE DE COMPROBACION.xlsx)")
     ap.add_argument("--balanza-hoja")
-    ap.add_argument("--balanza-columna", help="Letra de la columna (por defecto, el último mes)")
+    ap.add_argument("--balanza-columna", help="Letra de la columna (por defecto, el último mes con saldos)")
     ap.add_argument("--anterior", help="Balanza al cierre del año anterior")
     ap.add_argument("--sin-anterior", action="store_true",
                     help="Empresa nueva (primer período): todos los saldos iniciales en cero")
@@ -136,7 +132,12 @@ def main() -> int:
                     help="El año anterior fue el primero de la empresa: su flujo se calcula desde cero")
     ap.add_argument("--estado-resultados", help="(opcional) estado de resultados exportado, para cruzar")
     ap.add_argument("--balance", help="(opcional) balance de situación exportado, para cruzar")
-    ap.add_argument("--salida", help="Carpeta donde escribir el Excel y el JSON")
+    ap.add_argument("--mes", type=int, help="Mes del cierre (1-12); por defecto, el último con saldos")
+    ap.add_argument("--solo-acumulado", action="store_true", help="Sin la columna del mes")
+    ap.add_argument("--mensual", action="store_true", help="Agregar el anexo con todos los meses en columnas")
+    ap.add_argument("--preparado-para", help="Para quién es (banco, accionistas...): sale en el encabezado")
+    ap.add_argument("--sin-pdf", action="store_true", help="No generar el PDF")
+    ap.add_argument("--salida", help="Carpeta donde escribir el Excel, el PDF y el JSON")
     ap.add_argument("--vista-previa", action="store_true", help="Solo mostrar el resumen; no escribe nada")
     a = ap.parse_args()
 
@@ -147,11 +148,26 @@ def main() -> int:
     if len(fuentes_comp) > 1 or (a.sin_anterior and fuentes_comp):
         print("Una sola fuente de comparativo, y ninguna si la empresa es nueva (no hay año anterior).")
         return 1
+    if (a.mensual or a.mes) and a.balanza_columna:
+        print("--mes y --mensual usan las columnas de meses de la balanza: no se combinan con --balanza-columna.")
+        return 1
     try:
         perfil = cargar_perfil(a.perfil)
-        actual = leer_balanza(a.balanza, a.balanza_hoja, a.balanza_columna)
         anterior = (balanza_vacia() if a.sin_anterior
                     else leer_balanza(a.anterior, a.anterior_hoja, a.anterior_columna))
+        meses = None
+        if not a.balanza_columna:
+            try:
+                meses = leer_meses(a.balanza, a.balanza_hoja)
+            except ErrorBalanza:
+                meses = None
+        if a.mes:
+            if not meses or a.mes not in meses:
+                raise ErrorBalanza(f"La balanza no trae saldos del mes {a.mes}.")
+            actual = meses[a.mes]
+            meses = {m: b for m, b in meses.items() if m <= a.mes}
+        else:
+            actual = leer_balanza(a.balanza, a.balanza_hoja, a.balanza_columna)
     except (ErrorPerfil, ErrorBalanza, FileNotFoundError, KeyError) as e:
         print(f"No se pudo leer: {e}")
         return 1
@@ -161,7 +177,7 @@ def main() -> int:
         if a.comparativo_balanza or a.comparativo_primer_anio:
             base = (balanza_vacia() if a.comparativo_primer_anio else
                     leer_balanza(a.comparativo_balanza, a.comparativo_balanza_hoja, a.comparativo_balanza_columna))
-            prev = calcular(perfil, anterior, base)
+            prev = calcular(perfil, anterior, base, notas=False)
             comparativo = {"anio": anterior.anio, "lineas": prev.lineas, "efectivo_inicial": prev.efectivo_inicial,
                            "efectivo_final": prev.efectivo_final, "flujo_neto": prev.flujo_neto,
                            "origen": f"calculado: {anterior.origen} contra {base.origen}"}
@@ -176,7 +192,24 @@ def main() -> int:
         print(f"No se pudo leer el comparativo: {e}")
         return 1
 
+    cierre_anual = not actual.mes or actual.mes == 12
+    if comparativo and not cierre_anual:
+        comparativo = None  # el comparativo es del año completo: solo tiene sentido en diciembre
+        avisos_comp = []
+        prev = None
+        nota_comp = True
+    else:
+        nota_comp = False
     res = calcular(perfil, actual, anterior, comparativo)
+    if nota_comp:
+        res.verificaciones.append(Verificacion("Comparativo", "nota",
+                                               "El año anterior se muestra solo en el cierre de diciembre."))
+    # Columna del mes: el cierre del mes anterior contra el del mes (enero: contra el cierre del año anterior)
+    if meses and actual.mes in meses and not a.solo_acumulado and not (actual.anio and anterior.anio == actual.anio):
+        previo = meses.get(actual.mes - 1, anterior) if actual.mes > 1 else anterior
+        res.del_mes = calcular(perfil, actual, previo, notas=False)
+        for v in res.del_mes.errores:
+            res.verificaciones.append(Verificacion(f"Mes {actual.mes}: {v.nombre}", "error", v.detalle))
     if prev is not None:  # lo que falle al calcular el año comparativo también frena
         for v in prev.verificaciones:
             if v.nivel in ("error", "aviso"):
@@ -186,6 +219,24 @@ def main() -> int:
     if comparativo and not avisos_comp:
         res.verificaciones.append(Verificacion("Comparativo " + ("calculado" if prev is not None else "importado"), "ok",
                                                f"Año {comparativo['anio']}, {comparativo['origen']}."))
+
+    mensual = None
+    if meses and a.mensual:
+        mensual = calcular_mensual(perfil, meses, anterior)
+        for m in mensual:
+            for v in m.errores:
+                res.verificaciones.append(Verificacion(f"Mes {m.mes}: {v.nombre}", "error", v.detalle))
+        difs = [lid for lid in res.lineas if abs(sum(m.lineas[lid] for m in mensual) - res.lineas[lid]) > TOL * 12]
+        if mensual[-1].mes != actual.mes:
+            res.verificaciones.append(Verificacion("Flujo mensual", "error",
+                                                   f"El último mes de la balanza ({mensual[-1].mes}) no es el del estado ({actual.mes})."))
+        elif difs:
+            res.verificaciones.append(Verificacion("Flujo mensual", "error",
+                                                   "La suma de los meses no da el estado anual en: " + ", ".join(difs)))
+        else:
+            res.verificaciones.append(Verificacion("Flujo mensual", "ok",
+                                                   f"{len(mensual)} meses; la suma de cada línea da el estado anual."))
+
     cruces = perfil.get("cruces", {})
     for ruta, clave, nombre in ((a.estado_resultados, "estado_resultados", "el estado de resultados"),
                                 (a.balance, "balance", "el balance de situación")):
@@ -193,6 +244,8 @@ def main() -> int:
             res.verificaciones.extend(cruzar(res, ruta, cruces[clave], nombre))
 
     imprimir(res)
+    if mensual:
+        imprimir_mensual(res, mensual)
     if res.errores:
         print(f"\nHay {len(res.errores)} error(es): no se genera nada hasta resolverlos.")
         return 2
@@ -206,11 +259,19 @@ def main() -> int:
     if not carpeta.is_dir():
         print(f"\nLa carpeta de salida no existe: {carpeta}")
         return 1
-    xlsx = libre(carpeta / f"Flujo de efectivo y patrimonio {res.anio}.xlsx")
-    js = libre(carpeta / f"flujo-efectivo-{res.anio}.json")
-    escribir_excel(res, xlsx)
+    periodo = f"{res.anio}" if cierre_anual else f"{res.anio}-{res.mes:02d}"
+    xlsx = libre(carpeta / f"Flujo de efectivo y patrimonio {periodo}.xlsx")
+    escribir_excel(res, xlsx, mensual, a.preparado_para)
+    escritos = [str(xlsx)]
+    if not a.sin_pdf:
+        from eeff.pdf import escribir_pdf  # reportlab solo hace falta para el PDF
+        pdf = libre(xlsx.with_suffix(".pdf"))
+        escribir_pdf(res, pdf, mensual, a.preparado_para)
+        escritos.append(str(pdf))
+    js = libre(carpeta / f"flujo-efectivo-{periodo}.json")
     guardar_json(res, js)
-    print(f"\nEscrito:\n  {xlsx}\n  {js}  (guardar: es el comparativo del año que viene)")
+    escritos.append(f"{js}" + ("  (guardar: es el comparativo del año que viene)" if cierre_anual else ""))
+    print("\nEscrito:\n  " + "\n  ".join(escritos))
     return 0
 
 
