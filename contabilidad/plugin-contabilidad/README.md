@@ -1,14 +1,16 @@
 # Plugin `contabilidad` (Grupo Visión)
 
-Automatiza trabajo manual del área contable. Versión 0.3: **estado de flujo de
+Automatiza trabajo manual del área contable. Versión 0.4: **estado de flujo de
 efectivo** (NIIF para las PYMES, sección 7) y **estado de cambios en el
 patrimonio**, con el **cierre del mes y el acumulado del año**, a partir de la
-balanza de comprobación, en Excel y PDF con firmas.
+balanza de comprobación, en Excel y PDF con firmas; y **reportes en colones
+pasados a dólares** (CxC, CxP) con el tipo de cambio de venta del BCCR.
 
 | Skill | Qué hace | Estado |
 |---|---|---|
 | `estados-financieros` | Arma el flujo de efectivo (método indirecto) y el estado de cambios en el patrimonio desde dos balanzas (cierre anterior y actual), con verificaciones, un Excel auditable, un PDF y el flujo por mes. También empresas nuevas sin cierre anterior. | Funcional, validado al céntimo con los cierres 2023, 2024 y 2025 |
 | `configurar-empresa` | Arma el perfil de una empresa (qué cuenta va a qué línea, cuentas del impuesto sobre la renta, gasto por depreciación) proponiéndolo desde los nombres de las cuentas de su balanza; contabilidad confirma o corrige. También completa un perfil cuando aparece una cuenta nueva. | Funcional: con la balanza de Grupo Visión propone lo mismo que el perfil hecho a mano |
+| `reportes-en-dolares` | Pasa a dólares reportes en colones del sistema (cuentas por cobrar, por pagar, antigüedad de saldos) con el tipo de cambio de **venta** de referencia del BCCR (el de hoy, el del día del corte u otro). Deja un Excel nuevo: la hoja en dólares primero, con el mismo diseño y cada monto como fórmula colones / tipo de cambio, y la hoja en colones intacta. | Funcional, da lo mismo que los reportes de CxC y CxP de noviembre 2026 pasados a mano |
 
 ## Cómo se usa
 
@@ -41,6 +43,23 @@ Lo que entrega:
 - **JSON**: el comparativo del año siguiente.
 
 **Requisitos:** Python 3.12 con `openpyxl` y `reportlab` (el PDF).
+
+### Reportes en dólares (todos los meses)
+
+Pedirle a Claude: *"pasá a dólares el reporte de CxC y el de CxP de
+noviembre"* y darle los Excel en colones como salen del sistema. Muestra una
+vista previa (tipo de cambio, columnas que convierte y las que deja igual,
+totales en colones y en dólares) y con el "sí" deja `<reporte>_USD.xlsx` al
+lado de cada uno, sin tocar el original:
+- **Hoja en dólares** (primera): el mismo reporte, título con "(US$)" y arriba
+  "T.C. venta BCCR dd/mm/aaaa:". Cada monto es `=hoja en colones / tipo de
+  cambio`; cambiando esa celda se recalcula todo.
+- **Hoja en colones** (segunda): el reporte original.
+
+El tipo de cambio es el de **venta** de referencia del BCCR, que se consulta
+en la API pública del Ministerio de Hacienda. Por defecto el de hoy; con el
+del día del corte si se pide. Si el servicio no responde (pasa con fechas
+pasadas), se escribe a mano el de la página del BCCR.
 
 ## Validación hecha
 
@@ -145,9 +164,10 @@ propiedad intelectual.
 
 ```
 python contabilidad/plugin-contabilidad/skills/estados-financieros/scripts/pruebas/test_eeff.py
+python contabilidad/plugin-contabilidad/skills/reportes-en-dolares/scripts/pruebas/test_dolares.py
 ```
 
-Empresa inventada (20 pruebas): flujo y patrimonio, cuenta sin clasificar
+Estados financieros, empresa inventada (20 pruebas): flujo y patrimonio, cuenta sin clasificar
 (frena), dividendos (avisa y cuadra), montos fuera de subcuentas, flujo dentro
 del mismo año, empresa nueva, comparativo calculado desde balanzas, la línea de
 comandos, ISR pagado aparte con subcuentas dentro de su rubro, depreciación
@@ -155,6 +175,13 @@ desde el gasto con bajas, efecto del tipo de cambio, cierre del mes +
 acumulado (Excel, PDF, firmas y "preparado para"), que un mes cuya balanza
 anterior no cuadra frene, anexo mensual que suma el anual,
 propuesta de perfil (y que pida decidir lo desconocido), perfiles inválidos.
+
+Reportes en dólares (14 pruebas, reportes inventados, sin internet): qué
+columnas convierte y cuáles deja (días, porcentajes, documentos, montos ya en
+dólares), fecha de corte en la misma fila o en filas distintas, dónde queda el
+tipo de cambio, fórmulas y formato, que el original no cambie, que nunca pise
+(`_V2`), que no acepte un archivo ya convertido, la línea de comandos y la
+lectura de la respuesta del tipo de cambio.
 
 ## Instalación
 

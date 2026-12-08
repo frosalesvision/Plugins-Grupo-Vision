@@ -7,7 +7,7 @@ de su área.
 | Área | Plugin | Qué hace | Detalle |
 |---|---|---|---|
 | Preventa | `preventa` | Cotizaciones de sistemas de seguridad y cámaras: catálogo, matriz, PDF, correos, comparación contra pliegos. | [`preventa/plugin-preventa/README.md`](preventa/plugin-preventa/README.md) |
-| Contabilidad | `contabilidad` | Estado de flujo de efectivo y de cambios en el patrimonio desde la balanza de comprobación. | [`contabilidad/plugin-contabilidad/README.md`](contabilidad/plugin-contabilidad/README.md) |
+| Contabilidad | `contabilidad` | Estado de flujo de efectivo y de cambios en el patrimonio desde la balanza de comprobación; reportes en colones pasados a dólares (tipo de cambio de venta del BCCR). | [`contabilidad/plugin-contabilidad/README.md`](contabilidad/plugin-contabilidad/README.md) |
 
 ## Estructura
 
